@@ -1,0 +1,48 @@
+"""AskMyCity API entrypoint."""
+from __future__ import annotations
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from .config import get_settings
+from .routers import authorities, issues, pulse, reports
+from .services.storage import LOCAL_UPLOAD_DIR
+
+settings = get_settings()
+
+app = FastAPI(
+    title="AskMyCity API",
+    description=(
+        "AI civic intelligence and coordination layer. AskMyCity is an independent "
+        "civic-technology platform and is not affiliated with any government body."
+    ),
+    version="0.1.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(reports.router)
+app.include_router(issues.router)
+app.include_router(pulse.router)
+app.include_router(authorities.router)
+
+# Serves photos only in the no-Supabase local fallback path.
+if not settings.storage_enabled:
+    LOCAL_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=LOCAL_UPLOAD_DIR), name="uploads")
+
+
+@app.get("/api/health")
+def health() -> dict:
+    return {
+        "status": "ok",
+        "ai_provider": settings.ai_provider,
+        "storage": "supabase" if settings.storage_enabled else "local",
+    }

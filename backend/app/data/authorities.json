@@ -1,0 +1,191 @@
+[
+  {
+    "city": "Hyderabad",
+    "authority_name": "Greater Hyderabad Municipal Corporation (GHMC)",
+    "department": "Engineering Department (Roads)",
+    "issue_category": "pothole",
+    "submission_channel": "My GHMC app / GHMC grievance portal",
+    "official_url": "https://www.ghmc.gov.in/",
+    "phone": "040-21111111",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Hyderabad",
+    "authority_name": "Greater Hyderabad Municipal Corporation (GHMC)",
+    "department": "Engineering Department (Roads)",
+    "issue_category": "damaged_road",
+    "submission_channel": "My GHMC app / GHMC grievance portal",
+    "official_url": "https://www.ghmc.gov.in/",
+    "phone": "040-21111111",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Hyderabad",
+    "authority_name": "Greater Hyderabad Municipal Corporation (GHMC)",
+    "department": "Sanitation Department",
+    "issue_category": "garbage",
+    "submission_channel": "My GHMC app / Swachhata app",
+    "official_url": "https://www.ghmc.gov.in/",
+    "phone": "040-21111111",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Hyderabad",
+    "authority_name": "Greater Hyderabad Municipal Corporation (GHMC)",
+    "department": "Sanitation Department",
+    "issue_category": "illegal_dumping",
+    "submission_channel": "My GHMC app / Swachhata app",
+    "official_url": "https://www.ghmc.gov.in/",
+    "phone": "040-21111111",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Hyderabad",
+    "authority_name": "Greater Hyderabad Municipal Corporation (GHMC)",
+    "department": "Electrical Department (Street Lighting)",
+    "issue_category": "streetlight",
+    "submission_channel": "My GHMC app / GHMC grievance portal",
+    "official_url": "https://www.ghmc.gov.in/",
+    "phone": "040-21111111",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Hyderabad",
+    "authority_name": "Greater Hyderabad Municipal Corporation (GHMC)",
+    "department": "Storm Water Drainage Department",
+    "issue_category": "drainage",
+    "submission_channel": "My GHMC app / GHMC grievance portal",
+    "official_url": "https://www.ghmc.gov.in/",
+    "phone": "040-21111111",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Hyderabad",
+    "authority_name": "Hyderabad Metropolitan Water Supply and Sewerage Board (HMWSSB)",
+    "department": "Water Supply and Sewerage",
+    "issue_category": "water_leakage",
+    "submission_channel": "HMWSSB customer care / MetroWater portal",
+    "official_url": "https://www.hyderabadwater.gov.in/",
+    "phone": "155313",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Hyderabad",
+    "authority_name": "Hyderabad Traffic Police",
+    "department": "Traffic Signals and Road Safety",
+    "issue_category": "broken_signal",
+    "submission_channel": "Hyderabad Traffic Police helpline / portal",
+    "official_url": "https://www.hyderabadpolice.gov.in/",
+    "phone": "9010203626",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Hyderabad",
+    "authority_name": "Greater Hyderabad Municipal Corporation (GHMC)",
+    "department": "Central Grievance Cell",
+    "issue_category": "other",
+    "submission_channel": "My GHMC app / GHMC grievance portal",
+    "official_url": "https://www.ghmc.gov.in/",
+    "phone": "040-21111111",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+
+  {
+    "city": "Bengaluru",
+    "authority_name": "Bruhat Bengaluru Mahanagara Palike (BBMP)",
+    "department": "Engineering Department (Roads)",
+    "issue_category": "pothole",
+    "submission_channel": "BBMP Sahaya / Fix My Street",
+    "official_url": "https://bbmp.gov.in/",
+    "phone": "1533",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Bengaluru",
+    "authority_name": "Bruhat Bengaluru Mahanagara Palike (BBMP)",
+    "department": "Solid Waste Management",
+    "issue_category": "garbage",
+    "submission_channel": "BBMP Sahaya",
+    "official_url": "https://bbmp.gov.in/",
+    "phone": "1533",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Bengaluru",
+    "authority_name": "Bangalore Water Supply and Sewerage Board (BWSSB)",
+    "department": "Water Supply and Sewerage",
+    "issue_category": "water_leakage",
+    "submission_channel": "BWSSB helpline",
+    "official_url": "https://bwssb.karnataka.gov.in/",
+    "phone": "1916",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Bengaluru",
+    "authority_name": "Bruhat Bengaluru Mahanagara Palike (BBMP)",
+    "department": "Central Grievance Cell",
+    "issue_category": "other",
+    "submission_channel": "BBMP Sahaya",
+    "official_url": "https://bbmp.gov.in/",
+    "phone": "1533",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+
+  {
+    "city": "Delhi",
+    "authority_name": "Municipal Corporation of Delhi (MCD)",
+    "department": "Engineering Department (Roads)",
+    "issue_category": "pothole",
+    "submission_channel": "MCD311 app / MCD online grievance",
+    "official_url": "https://mcdonline.nic.in/",
+    "phone": "155305",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Delhi",
+    "authority_name": "Municipal Corporation of Delhi (MCD)",
+    "department": "Department of Environment Management Services",
+    "issue_category": "garbage",
+    "submission_channel": "MCD311 app / Swachhata app",
+    "official_url": "https://mcdonline.nic.in/",
+    "phone": "155305",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Delhi",
+    "authority_name": "Delhi Jal Board (DJB)",
+    "department": "Water Supply and Sewerage",
+    "issue_category": "water_leakage",
+    "submission_channel": "DJB helpline / grievance portal",
+    "official_url": "https://djb.gov.in/",
+    "phone": "1916",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  },
+  {
+    "city": "Delhi",
+    "authority_name": "Municipal Corporation of Delhi (MCD)",
+    "department": "Central Grievance Cell",
+    "issue_category": "other",
+    "submission_channel": "MCD311 app / MCD online grievance",
+    "official_url": "https://mcdonline.nic.in/",
+    "phone": "155305",
+    "source": "SEED - NEEDS TEAM VERIFICATION",
+    "last_verified": "2026-08-21"
+  }
+]

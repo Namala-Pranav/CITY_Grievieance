@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paint text-asphalt font-body antialiased;
+  }
+
+  /* Keyboard focus stays visible everywhere; hazard yellow reads on both grounds. */
+  :focus-visible {
+    outline: 2px solid theme("colors.chevron");
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Signage type: the municipal plate voice. Used sparingly, never for prose. */
+  .eyebrow {
+    @apply font-data text-[11px] uppercase tracking-signage text-slate;
+  }
+
+  .plate {
+    @apply border border-asphalt/12 bg-chalk;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-3 font-display
+           text-sm font-bold uppercase tracking-signage transition
+           disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply btn bg-chevron text-asphalt hover:bg-[#d9a413] active:translate-y-px;
+  }
+
+  .btn-dark {
+    @apply btn bg-asphalt text-paint hover:bg-kerb active:translate-y-px;
+  }
+
+  .btn-ghost {
+    @apply btn border border-asphalt/25 bg-transparent text-asphalt hover:bg-asphalt/5;
+  }
+}
+
+/* Painted hazard stripes — the product's one decorative motif, reused for the
+   priority meter's unfilled track and for section rules. */
+.hazard {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    theme("colors.asphalt") 0 6px,
+    transparent 6px 12px
+  );
+  opacity: 0.14;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Leaflet inherits the page's neutral, not its own blue. */
+.leaflet-container {
+  font-family: theme("fontFamily.body");
+  background: theme("colors.paint");
+}
