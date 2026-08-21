@@ -21,7 +21,9 @@ python -m venv .venv
 .venv/Scripts/activate              # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 
-cp ../.env.example .env             # runs as-is: mock AI + local SQLite
+cp ../.env.example .env             # runs as-is: mock AI + local SQLite (DATABASE_URL
+                                    # is commented out so the SQLite default applies)
+alembic upgrade head                # create/upgrade the schema
 python -m app.seed                  # Authority Registry only
 python -m app.seed --demo           # registry + labelled demo issues
 uvicorn app.main:app --reload --port 8000
@@ -41,14 +43,29 @@ npm run build
 
 ### Tests
 
-There are none yet. `services/duplicates.py` and `services/priority.py` are pure functions and
-are the highest-value place to start.
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+80 tests covering the priority curve, duplicate matching boundaries, SLA state
+transitions, JWT verification, and vote identity. They run against in-memory SQLite —
+no credentials, nothing left on disk.
 
 ### Database
 
-`backend/sql/schema.sql` is the authoritative DDL — run it in the Supabase SQL editor.
-`app/models.py` is a hand-maintained mirror of it. **Change both together.** There is no
-migration tool; `Base.metadata.create_all()` in `seed.py` only exists for the local SQLite path.
+**Alembic owns the schema.** Change `app/models.py`, then:
+
+```bash
+alembic revision --autogenerate -m "what changed"
+alembic upgrade head
+```
+
+Two things autogenerate cannot see, so check them by hand: expression indexes (the
+`lower(city)` ones — SQLite cannot reflect them, so write raw `op.execute` DDL) and any
+data backfill. `backend/sql/schema.sql` is now a reference copy only, not the source of
+truth. `Base.metadata.create_all()` in `seed.py` remains only for throwaway local SQLite.
 
 ## Architecture
 

@@ -13,23 +13,37 @@ response. The full product plan is in [`docs/PLAN.md`](docs/PLAN.md).
 
 ## What runs today
 
-The Day-1 foundation is complete and working end to end:
+All six differentiators from `docs/PLAN.md` are implemented, with a test suite over the
+scoring, matching and identity logic:
 
 | Capability | Status |
 |---|---|
 | Photo upload + GPS capture | Working |
 | AI Civic Interpreter (category, description, severity, confidence, safety risk) | Working — mock provider by default, Claude adapter ready |
 | Reverse geocoding to city/ward | Working, with a bundled city-bounds fallback |
-| Civic Portal Finder / Authority Registry | Working — 17 seeded rows across 3 cities |
+| Civic Portal Finder / Authority Registry | Working — 25 seeded rows across 3 cities, **all unverified** |
 | Duplicate Issue Engine | Working — GPS radius + category + text similarity |
 | Community verification + "I'm affected too" | Working, one signal per person per issue |
 | Civic Priority Score | Working, explainable breakdown returned with every issue |
 | Public issue page + status timeline | Working |
 | Complaint generator | Working |
 | Map + City Pulse | Working |
+| Civic SLA Watch | Working — expected response window, overdue state, per-authority |
+| AI Follow-up | Working — gated behind an elapsed window; template provider by default |
+| Feedback (plan §16) | Working — thumbs up/down + comment, with a real summary endpoint |
+| Share | Working — Web Share API with a copy-link fallback |
+| Authentication | Optional Supabase JWT — off unless `SUPABASE_JWT_SECRET` is set |
+| Rate limiting | Working — in-process, per-client, writes only |
+| Migrations | Alembic; `alembic upgrade head` |
+| Tests | 80 tests over priority, duplicates, SLA, auth, identity, rate limiting |
+| Deployment | Dockerfiles, docker-compose, Render blueprint, GitHub Actions CI |
+| PWA | Manifest + icons + OG tags. No service worker, so no offline support |
 
-Not built yet (P2 in the plan): WhatsApp, email submission, portal automation, SLA watch,
-AI follow-up, auth.
+**Not built (P2 in the plan):** WhatsApp, email submission, portal automation.
+
+**Known gap that blocks real users:** issue photos are published publicly with no PII
+redaction. Indian street photography routinely captures faces and vehicle number
+plates. This is required before launch, not optional — see `docs/TECH_STACK.md`.
 
 ---
 
@@ -45,7 +59,8 @@ python -m venv .venv
 .venv/Scripts/activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 
-cp ../.env.example .env         # then edit .env — see Configuration below
+cp ../.env.example .env         # runs as-is: mock AI + local SQLite
+alembic upgrade head            # create or upgrade the schema
 python -m app.seed --demo       # loads the authority registry + labelled demo issues
 uvicorn app.main:app --reload --port 8000
 ```
@@ -179,6 +194,9 @@ frontend/
 | `GET` | `/api/issues/{id}/complaint` | Generated complaint + submission guidance |
 | `GET` | `/api/pulse?city=` | City Pulse aggregate |
 | `GET` | `/api/authorities` | Authority Registry lookup |
+| `POST` | `/api/issues/{id}/follow-up` | Draft a follow-up — 409 until the window has passed |
+| `POST` | `/api/feedback` | "Was AskMyCity useful?" after a report |
+| `GET` | `/api/feedback/summary` | Real feedback counts for the metrics panel |
 
 ## Design notes
 

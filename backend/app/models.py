@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -42,6 +43,7 @@ class User(Base):
 
 class Authority(Base):
     __tablename__ = "authorities"
+    __table_args__ = (UniqueConstraint("city", "issue_category", "department"),)
 
     id: Mapped[uuid.UUID] = _pk()
     city: Mapped[str] = mapped_column(String, nullable=False)
@@ -51,12 +53,16 @@ class Authority(Base):
     submission_channel: Mapped[str | None] = mapped_column(String)
     official_url: Mapped[str | None] = mapped_column(String)
     phone: Mapped[str | None] = mapped_column(String)
+    sla_days: Mapped[int | None] = mapped_column(Integer)
     source: Mapped[str] = mapped_column(String, nullable=False)
     last_verified: Mapped[date] = mapped_column(Date, nullable=False)
 
 
 class CivicIssue(Base):
     __tablename__ = "civic_issues"
+    # The duplicate engine prefilters on a lat/long bounding box, so the geo index is
+    # load-bearing, not decorative. Mirrors sql/schema.sql so the SQLite dev path gets it too.
+    __table_args__ = (Index("civic_issues_geo_idx", "latitude", "longitude"),)
 
     id: Mapped[uuid.UUID] = _pk()
     category: Mapped[str] = mapped_column(String, nullable=False)
@@ -117,6 +123,7 @@ class IssueSupport(Base):
 
 class StatusEvent(Base):
     __tablename__ = "status_events"
+    __table_args__ = (Index("status_events_issue_idx", "issue_id", "created_at"),)
 
     id: Mapped[uuid.UUID] = _pk()
     issue_id: Mapped[uuid.UUID] = mapped_column(
@@ -128,3 +135,29 @@ class StatusEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     issue: Mapped[CivicIssue] = relationship(back_populates="events")
+
+
+class Feedback(Base):
+    __tablename__ = "feedback"
+    # One response per person per report. Both columns are NOT NULL so the constraint
+    # actually fires -- see IssueSupport for the NULL-identity trap this avoids.
+    __table_args__ = (
+        UniqueConstraint("issue_id", "anon_key", name="feedback_issue_anon_uq"),
+        Index("feedback_created_idx", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    issue_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("civic_issues.id", ondelete="CASCADE"), nullable=False
+    )
+    anon_key: Mapped[str] = mapped_column(String, nullable=False)
+    useful: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    comment: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# Expression indexes must reference mapped columns, so they are declared after the classes.
+# Both mirror sql/schema.sql; lookups go through lower(city), so a plain column index
+# on `city` would not be used.
+Index("authorities_lookup_idx", func.lower(Authority.city), Authority.issue_category)
+Index("civic_issues_city_idx", func.lower(CivicIssue.city), CivicIssue.status)

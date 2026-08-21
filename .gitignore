@@ -27,3 +27,10 @@ backend/uploads/
 # Local dev database — each developer seeds their own
 *.db
 *.sqlite3
+
+# Test / migration scratch databases
+backend/ci.db
+backend/check.db
+.pytest_cache/
+
+# Frontend build output already covered by dist/

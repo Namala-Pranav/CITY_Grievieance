@@ -1,3 +1,10 @@
+-- SUPERSEDED. Alembic owns the schema: `alembic upgrade head` (see backend/migrations).
+--
+-- This file is kept only as a readable, single-file reference and for bootstrapping a
+-- fresh Supabase project by hand from the SQL editor. It is NOT applied automatically
+-- and it is NOT checked against app/models.py -- if the two ever disagree, the
+-- migrations are right. Do not add new columns here without a matching migration.
+--
 -- AskMyCity — schema. Run this once in the Supabase SQL editor.
 -- Mirrors Section 10 of docs/PLAN.md.
 
@@ -24,6 +31,7 @@ create table if not exists authorities (
     submission_channel text,
     official_url       text,
     phone              text,
+    sla_days           integer,            -- expected response window, per this body's charter
     source             text not null,      -- where this row was verified from
     last_verified      date not null,
     unique (city, issue_category, department)
@@ -95,3 +103,19 @@ create table if not exists status_events (
 );
 
 create index if not exists status_events_issue_idx on status_events (issue_id, created_at);
+
+-- -------------------------------------------------------------- feedback
+-- Section 16 of docs/PLAN.md: "Was AskMyCity useful?" after each report.
+-- issue_id and anon_key are both NOT NULL so the unique constraint actually
+-- fires -- a NULL identity slips past UNIQUE in both Postgres and SQLite.
+create table if not exists feedback (
+    id         uuid primary key default gen_random_uuid(),
+    issue_id   uuid not null references civic_issues (id) on delete cascade,
+    anon_key   text not null,
+    useful     boolean not null,
+    comment    text,
+    created_at timestamptz not null default now(),
+    unique (issue_id, anon_key)
+);
+
+create index if not exists feedback_created_idx on feedback (created_at);

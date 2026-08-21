@@ -1,0 +1,37 @@
+# Local full-stack run. Postgres here rather than SQLite so what you develop against
+# matches what deploys — the expression indexes and jsonb behave differently otherwise.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: askmycity
+      POSTGRES_PASSWORD: askmycity
+      POSTGRES_DB: askmycity
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U askmycity"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql+psycopg://askmycity:askmycity@db:5432/askmycity
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CORS_ORIGINS: http://localhost:5173,http://localhost:8080
+    ports: ["8000:8000"]
+    volumes: ["uploads:/app/uploads"]
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["8080:80"]
+
+volumes:
+  pgdata:
+  uploads:

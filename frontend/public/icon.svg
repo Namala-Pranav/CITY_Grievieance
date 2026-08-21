@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AskMyCity">
+  <rect width="512" height="512" fill="#16181C"/>
+  <g fill="#E8B21C">
+    <path d="M96 300 L176 160 L256 300 Z"/>
+    <path d="M256 300 L336 160 L416 300 Z"/>
+  </g>
+  <rect x="96" y="332" width="320" height="28" fill="#F2F4F1"/>
+</svg>

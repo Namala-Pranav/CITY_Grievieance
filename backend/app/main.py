@@ -6,7 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
-from .routers import authorities, issues, pulse, reports
+from .middleware import RateLimitMiddleware
+from .routers import authorities, feedback, issues, pulse, reports
 from .services.storage import LOCAL_UPLOAD_DIR
 
 settings = get_settings()
@@ -20,6 +21,9 @@ app = FastAPI(
     version="0.1.0",
 )
 
+# Outermost: reject over-limit writes before they reach a handler or the DB.
+app.add_middleware(RateLimitMiddleware, enabled=settings.rate_limit_enabled)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -32,6 +36,7 @@ app.include_router(reports.router)
 app.include_router(issues.router)
 app.include_router(pulse.router)
 app.include_router(authorities.router)
+app.include_router(feedback.router)
 
 # Serves photos only in the no-Supabase local fallback path.
 if not settings.storage_enabled:

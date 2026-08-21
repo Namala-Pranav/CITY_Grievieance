@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
+import FeedbackPrompt from "../components/FeedbackPrompt.jsx";
 import PriorityMeter from "../components/PriorityMeter.jsx";
+import SlaWatch from "../components/SlaWatch.jsx";
 import { api } from "../lib/api.js";
 import { anonKey } from "../lib/identity.js";
+import { shareIssue } from "../lib/share.js";
 import { categoryLabel, STATUS_LABELS, timeAgo } from "../lib/format.js";
 
 // The four signals a citizen can send about an issue they can see.
@@ -22,6 +25,7 @@ export default function Issue() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [shared, setShared] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -55,6 +59,20 @@ export default function Issue() {
       setError(err.message);
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function share() {
+    setError(null);
+    try {
+      const how = await shareIssue({
+        title: issue.title,
+        text: `${issue.affected_count} citizens affected. ${issue.title}`,
+      });
+      setShared(how);
+      setTimeout(() => setShared(null), 2500);
+    } catch {
+      setError("Your browser blocked sharing. Copy the address bar link instead.");
     }
   }
 
@@ -189,6 +207,10 @@ export default function Issue() {
         )}
       </section>
 
+      <button type="button" className="btn-ghost mt-3 w-full" onClick={share}>
+        {shared === "copied" ? "Link copied" : shared === "shared" ? "Shared" : "Share this issue"}
+      </button>
+
       {/* ------------------------------------------------- authority */}
       <section className="plate mt-8 p-4">
         <p className="eyebrow">Responsible authority</p>
@@ -214,6 +236,11 @@ export default function Issue() {
               )}
               {issue.authority.phone && <span className="text-slate">{issue.authority.phone}</span>}
             </div>
+            {/* Plan section 11: show where this row was verified from, or say plainly
+                that it is unverified. This must never be hidden on the public page. */}
+            <p className="mt-3 border-t border-asphalt/12 pt-3 font-data text-[10px] uppercase tracking-signage text-slate">
+              Source: {issue.authority.source} · last checked {issue.authority.last_verified}
+            </p>
           </>
         ) : (
           <p className="mt-2 text-sm text-slate">
@@ -244,6 +271,8 @@ export default function Issue() {
           ))}
         </ol>
       </section>
+
+      <SlaWatch issueId={issue.id} sla={issue.sla} />
 
       {/* ------------------------------------------------- complaint */}
       <section className="mt-8">
@@ -282,10 +311,16 @@ export default function Issue() {
                   Open official channel
                 </a>
               )}
+              <button type="button" className="btn-ghost flex-1" onClick={share}>
+                {shared ? "Shared" : "Share"}
+              </button>
             </div>
           </div>
         )}
       </section>
+
+      {/* Asked only of the person who just filed or joined -- not every visitor. */}
+      {(justCreated || justJoined) && <FeedbackPrompt issueId={issue.id} />}
 
       {error && (
         <p role="alert" className="mt-6 border-l-4 border-signal bg-signal/5 px-4 py-3 text-sm">

@@ -5,6 +5,7 @@ from functools import lru_cache
 
 from ..config import get_settings
 from .base import CivicVisionProvider
+from .followup import FollowUpProvider, TemplateFollowUpProvider
 from .mock_provider import MockVisionProvider
 
 
@@ -27,3 +28,20 @@ def get_provider() -> CivicVisionProvider:
         )
 
     return MockVisionProvider()
+
+
+@lru_cache
+def get_followup_provider() -> FollowUpProvider:
+    """Follow-up drafting. Falls back to the template provider, which -- unlike the mock
+    vision provider -- produces text that is genuinely fit to send."""
+    settings = get_settings()
+
+    if settings.ai_provider.lower() == "anthropic":
+        from .followup import AnthropicFollowUpProvider
+
+        return AnthropicFollowUpProvider(
+            api_key=settings.anthropic_api_key,
+            model=settings.ai_model,
+        )
+
+    return TemplateFollowUpProvider()

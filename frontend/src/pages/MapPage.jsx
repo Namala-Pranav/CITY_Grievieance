@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import IssueCard from "../components/IssueCard.jsx";
 import IssueMap from "../components/IssueMap.jsx";
@@ -16,13 +16,6 @@ export default function MapPage() {
       .then(setIssues)
       .catch((err) => setError(err.message));
   }, [category]);
-
-  const center = useMemo(() => {
-    if (issues.length === 0) return [17.4065, 78.4772];
-    const lat = issues.reduce((sum, i) => sum + i.latitude, 0) / issues.length;
-    const lon = issues.reduce((sum, i) => sum + i.longitude, 0) / issues.length;
-    return [lat, lon];
-  }, [issues]);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
@@ -67,7 +60,7 @@ export default function MapPage() {
       )}
 
       <div className="mt-6 border border-asphalt/12">
-        <IssueMap issues={issues} center={center} className="h-[420px] w-full" />
+        <IssueMap issues={issues} className="h-[420px] w-full" />
       </div>
 
       {issues.length > 0 && (
