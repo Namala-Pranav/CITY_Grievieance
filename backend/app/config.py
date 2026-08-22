@@ -19,12 +19,15 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_key: str = ""
     supabase_bucket: str = "civic-photos"
+    # Dashboard -> Project Settings -> API -> JWT Secret. Unset = auth disabled.
+    supabase_jwt_secret: str = ""
 
     # Geocoding
     nominatim_user_agent: str = "AskMyCity/0.1 (contact@example.com)"
 
     # App
     cors_origins: str = "http://localhost:5173"
+    rate_limit_enabled: bool = True
 
     @property
     def cors_origin_list(self) -> list[str]:

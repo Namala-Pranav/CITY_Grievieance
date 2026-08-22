@@ -4,6 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#16181C" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="AskMyCity" />
+    <!-- Open Graph: a shared issue must preview in a WhatsApp group, which is the
+         plan's primary viral loop. Static tags only -- per-issue OG images need SSR
+         (see docs/TECH_STACK.md, "Revisit when"). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AskMyCity" />
+    <meta property="og:title" content="AskMyCity" />
+    <meta
+      property="og:description"
+      content="One photo turns a civic problem into a verified, community-backed action."
+    />
+    <meta property="og:image" content="/icon.svg" />
+    <meta name="twitter:card" content="summary" />
     <meta
       name="description"
       content="Tell us the problem. We'll find the right civic path. AskMyCity turns one photo of a civic problem into a routed, community-backed issue."

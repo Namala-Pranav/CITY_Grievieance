@@ -12,6 +12,12 @@ import anthropic
 
 from .base import CATEGORIES, SYSTEM_PROMPT, CivicAnalysis, CivicVisionProvider
 
+# Safety classifiers can decline a request outright (HTTP 200, stop_reason "refusal").
+# Street photography is exactly the kind of input that occasionally trips one, and a
+# refused classification would surface to the citizen as a dead end. Server-side
+# fallbacks re-route by refusal category, so we do not maintain a model list.
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
 # Hand-written rather than derived from the Pydantic model: structured outputs
 # require `additionalProperties: false` and an explicit `required` list, and the
 # schema is part of the API contract, so it should be visible here.
@@ -61,7 +67,7 @@ class AnthropicVisionProvider(CivicVisionProvider):
         if note:
             prompt_parts.append(f"The citizen added this note: {note!r}")
 
-        response = await self._client.messages.create(
+        response = await self._client.beta.messages.create(
             model=self._model,
             max_tokens=2048,
             system=SYSTEM_PROMPT.format(categories=", ".join(CATEGORIES)),
@@ -87,6 +93,8 @@ class AnthropicVisionProvider(CivicVisionProvider):
                 "effort": "low",
                 "format": {"type": "json_schema", "schema": ANALYSIS_SCHEMA},
             },
+            betas=[FALLBACK_BETA],
+            fallbacks="default",
         )
 
         if response.stop_reason == "refusal":

@@ -47,5 +47,8 @@ export const api = {
   getIssue: (id) => request(`/api/issues/${id}`),
   supportIssue: (id, payload) => json(`/api/issues/${id}/support`, "POST", payload),
   getComplaint: (id) => request(`/api/issues/${id}/complaint`),
+  followUp: (id) => json(`/api/issues/${id}/follow-up`, "POST", {}),
   pulse: (city) => request(`/api/pulse?city=${encodeURIComponent(city)}`),
+  sendFeedback: (payload) => json("/api/feedback", "POST", payload),
+  feedbackSummary: () => request("/api/feedback/summary"),
 };

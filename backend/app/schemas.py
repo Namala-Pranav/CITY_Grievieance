@@ -2,12 +2,24 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
-from typing import Literal
+from datetime import date, datetime
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 VerificationType = Literal["affected", "still_there", "work_started", "resolved", "incorrect"]
+
+# An unkeyed vote cannot be de-duplicated: the pre-check has nothing to match on and the
+# UNIQUE constraint does not fire on NULL in either Postgres or SQLite. Since affected_count
+# feeds priority_score, which feeds City Pulse, an identity is required rather than optional.
+AnonKey = Annotated[
+    str,
+    Field(
+        min_length=1,
+        max_length=128,
+        description="Browser-local identity for vote dedup. Required.",
+    ),
+]
 
 
 class AuthorityOut(BaseModel):
@@ -21,8 +33,9 @@ class AuthorityOut(BaseModel):
     submission_channel: str | None
     official_url: str | None
     phone: str | None
+    sla_days: int | None
     source: str
-    last_verified: object
+    last_verified: date
 
 
 class AnalysisOut(BaseModel):
@@ -82,12 +95,66 @@ class IssueCreate(BaseModel):
     ai_confidence: float | None = None
     ai_provider: str | None = None
     safety_risk: bool = False
-    anon_key: str | None = Field(default=None, description="Browser-local identity for vote dedup.")
+    anon_key: AnonKey
 
 
 class SupportCreate(BaseModel):
     verification_type: VerificationType = "affected"
-    anon_key: str | None = None
+    anon_key: AnonKey
+
+
+class FeedbackCreate(BaseModel):
+    """Plan section 16: thumbs up/down plus an optional comment, after a report."""
+
+    issue_id: uuid.UUID
+    anon_key: AnonKey
+    useful: bool
+    comment: str | None = Field(default=None, max_length=2000)
+
+
+class FeedbackOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    issue_id: uuid.UUID
+    useful: bool
+    comment: str | None
+    created_at: datetime
+
+
+class FeedbackSummaryOut(BaseModel):
+    """Real counts for the plan section 17 metrics panel. Never fabricate these."""
+
+    responses: int
+    useful: int
+    not_useful: int
+    useful_rate: float | None = Field(
+        default=None, description="null when there are no responses yet, never 0.0"
+    )
+
+
+SlaState = Literal["within_window", "due_soon", "overdue", "closed", "unknown"]
+
+
+class SlaOut(BaseModel):
+    """Civic SLA Watch. An interpretation of the authority's published window --
+    never a promise made on the authority's behalf."""
+
+    state: SlaState
+    sla_days: int | None
+    due_at: datetime | None
+    days_remaining: int | None
+    days_overdue: int | None
+    follow_up_appropriate: bool
+    note: str
+
+
+class FollowUpOut(BaseModel):
+    subject: str
+    body: str
+    provider: str
+    submission_channel: str | None
+    official_url: str | None
 
 
 class PriorityComponent(BaseModel):
@@ -133,6 +200,7 @@ class StatusEventOut(BaseModel):
 
 class IssueDetailOut(IssueOut):
     events: list[StatusEventOut] = []
+    sla: SlaOut | None = None
     verification_counts: dict[str, int] = {}
 
 

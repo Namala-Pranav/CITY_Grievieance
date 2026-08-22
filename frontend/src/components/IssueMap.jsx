@@ -1,5 +1,6 @@
-import { divIcon } from "leaflet";
-import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { divIcon, latLngBounds } from "leaflet";
+import { useEffect } from "react";
+import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { Link } from "react-router-dom";
 
 import { categoryLabel } from "../lib/format.js";
@@ -27,6 +28,19 @@ function markerFor(issue) {
   });
 }
 
+/** MapContainer reads `center`/`zoom` once, at mount. Issues arrive asynchronously, so a
+ *  computed centre passed as a prop would never be applied — refit from inside instead. */
+function FitToIssues({ issues }) {
+  const map = useMap();
+  useEffect(() => {
+    if (issues.length === 0) return;
+    const bounds = latLngBounds(issues.map((i) => [i.latitude, i.longitude]));
+    // maxZoom stops a single marker from zooming to street level.
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+  }, [issues, map]);
+  return null;
+}
+
 export default function IssueMap({ issues, center = HYDERABAD, zoom = 12, className = "" }) {
   return (
     <MapContainer
@@ -35,6 +49,7 @@ export default function IssueMap({ issues, center = HYDERABAD, zoom = 12, classN
       scrollWheelZoom={false}
       className={`z-0 ${className}`}
     >
+      <FitToIssues issues={issues} />
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

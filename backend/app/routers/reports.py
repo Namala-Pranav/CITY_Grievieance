@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from ..ai import get_provider
 from ..db import get_db
@@ -50,10 +51,17 @@ async def analyze_report(
     except Exception as exc:  # provider outage must not look like a client error
         raise HTTPException(502, f"Could not analyse the photo: {exc}") from exc
 
-    image_url = store_image(image_bytes, media_type)
+    # store_image, resolve_authority and find_duplicates are all synchronous (disk or
+    # network write, then sync SQLAlchemy). Calling them directly from an async endpoint
+    # blocks the event loop for every other request, so they go to the threadpool.
+    try:
+        image_url = await run_in_threadpool(store_image, image_bytes, media_type)
+    except Exception as exc:  # a storage outage is not the citizen's fault either
+        raise HTTPException(502, f"Could not store the photo: {exc}") from exc
 
-    authority = resolve_authority(db, geo.city, analysis.category)
-    duplicates = find_duplicates(
+    authority = await run_in_threadpool(resolve_authority, db, geo.city, analysis.category)
+    duplicates = await run_in_threadpool(
+        find_duplicates,
         db,
         latitude=latitude,
         longitude=longitude,

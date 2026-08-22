@@ -218,11 +218,40 @@ policy does not accommodate a production consumer app.
 |---|---|
 | Supabase project | Not created — blocks real database and storage |
 | Anthropic API key | Not configured — classification is mocked until it is |
+| **Image PII redaction** | **Open, and it blocks launch.** Approach undecided — see below |
 | Repository visibility | Currently public, including `docs/PLAN.md` |
-| Deployment targets | Undecided — Railway/Render + Vercel/Netlify are the assumed pairing |
-| TypeScript migration | Recommended post-hackathon |
-| Alembic migrations | Recommended post-hackathon |
-| Auth (Supabase phone OTP) | Required before priority scores can be treated as evidence |
+| Deployment targets | Resolved — Dockerfiles + `render.yaml` + compose; Render is the assumed host |
+| TypeScript migration | Still recommended; the API contract is where types would pay |
+| Alembic migrations | **Done** — `backend/migrations`, `alembic upgrade head` |
+| Auth (Supabase phone OTP) | **Built, optional.** Set `SUPABASE_JWT_SECRET` to enable |
+
+### Authentication, as built
+
+Supabase signs access tokens HS256 with the project JWT secret, so verification is local —
+no network call, no Supabase SDK. Auth is *optional in two senses*: unset the secret and the
+whole app runs anonymously (the zero-credential path still works), and even with it set,
+endpoints do not require a token. A signed-in citizen is deduplicated on `user_id`, which
+survives clearing browser storage; everyone else on `anon_key`, which does not.
+
+That distinction is the point. `anon_key` alone lets one person inflate `affected_count`
+indefinitely by clearing storage — and `affected_count` drives `priority_score`, which drives
+City Pulse. Until sign-in is common, treat those numbers as indicative, not as evidence.
+
+### Image PII redaction — the open decision
+
+Issue photos are published publicly. Indian street photography routinely captures faces and
+vehicle number plates, so this is a launch blocker rather than a nice-to-have. Four options,
+none free:
+
+- **Local model** (ONNX/YOLO face + plate): no per-image cost, no third vendor, but adds a
+  large dependency and CPU time to the request path, and detection quality varies.
+- **Cloud vision API** (Rekognition, Google Vision): best accuracy, per-image cost, another
+  vendor and another credential to hold.
+- **Claude vision bounding boxes**: reuses a dependency already present, but LLM box
+  precision is not reliable enough to trust for redaction — a missed plate is a real harm.
+- **Do not publish the photo**: keep the image private to the report and the authority
+  submission. Costs nothing, ships today, and removes the harm entirely — at the price of the
+  public issue page losing its most persuasive element.
 
 ## Explicitly out of scope for the hackathon
 

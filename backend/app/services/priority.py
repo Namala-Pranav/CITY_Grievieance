@@ -22,7 +22,9 @@ def _affected_points(affected_count: int) -> int:
     """Diminishing returns: the 2nd citizen matters more than the 40th."""
     if affected_count <= 1:
         return 0
-    # 2 -> 8, 5 -> 15, 10 -> 20, 30+ -> 25
+    # Actual curve: 2 -> 4, 3 -> 6, 5 -> 10, 10 -> 15, 20 -> 19, 30 -> 21, 100 -> 24.
+    # Asymptotic toward MAX_AFFECTED_POINTS: rounding only reaches 25 at ~295 citizens,
+    # so treat 25 as a limit, not a milestone a real issue will hit.
     scaled = MAX_AFFECTED_POINTS * (1 - 1 / (1 + (affected_count - 1) / 6))
     return min(MAX_AFFECTED_POINTS, round(scaled))
 

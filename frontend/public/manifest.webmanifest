@@ -1,0 +1,16 @@
+{
+  "name": "AskMyCity",
+  "short_name": "AskMyCity",
+  "description": "One photo turns a civic problem into a verified, community-backed action.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16181C",
+  "theme_color": "#16181C",
+  "categories": ["utilities", "government"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
