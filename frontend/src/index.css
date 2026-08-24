@@ -67,8 +67,27 @@
   }
 }
 
-/* Leaflet inherits the page's neutral, not its own blue. */
-.leaflet-container {
+/* MapLibre inherits the page's neutral, not its own defaults. The dark basemap needs
+   asphalt behind it so a slow tile load does not flash white. */
+.maplibregl-map {
   font-family: theme("fontFamily.body");
-  background: theme("colors.paint");
+  background: theme("colors.asphalt");
+}
+
+/* Popups ship as rounded white cards with a drop shadow; this app has neither. */
+.maplibregl-popup-content {
+  border: 2px solid theme("colors.asphalt");
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.625rem 0.75rem;
+  background: theme("colors.chalk");
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: theme("colors.asphalt");
+}
+
+.maplibregl-ctrl-attrib {
+  font-family: theme("fontFamily.data");
+  font-size: 10px;
 }

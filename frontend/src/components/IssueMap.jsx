@@ -1,73 +1,152 @@
-import { divIcon, latLngBounds } from "leaflet";
-import { useEffect } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { LngLatBounds } from "maplibre-gl";
+import { AttributionControl, Map, Marker, Popup } from "@vis.gl/react-maplibre";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { categoryLabel } from "../lib/format.js";
 
-const HYDERABAD = [17.4065, 78.4772];
+const HYDERABAD = { longitude: 78.4772, latitude: 17.4065 };
 
-/** Markers are painted survey stakes, sized by nothing and coloured by urgency —
- *  the score itself is the label, so the map reads as data, not pins. */
-function markerFor(issue) {
-  const tone =
-    issue.safety_risk || issue.priority_score >= 70
-      ? "#C6402C"
-      : issue.status === "resolved"
-        ? "#2F6E5E"
-        : "#E8B21C";
+/** OpenFreeMap: no API key, no rate limit, but donation-funded with no SLA. Attribution
+ *  below is required by their terms; the raster fallback is the geocode.py pattern applied
+ *  to tiles, so a tile outage degrades the map instead of blanking it. */
+const VECTOR_STYLE = "https://tiles.openfreemap.org/styles/dark";
 
-  return divIcon({
-    className: "",
-    iconSize: [30, 30],
-    iconAnchor: [15, 15],
-    html: `<div style="width:30px;height:30px;background:${tone};border:2px solid #16181C;
-      display:flex;align-items:center;justify-content:center;
-      font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
-      color:${tone === "#E8B21C" ? "#16181C" : "#FFFFFF"};">${issue.priority_score}</div>`,
-  });
+/** Single-host OSM: the {s}.tile subdomain scheme is deprecated — tile.openstreetmap.org
+ *  speaks HTTP/2, so the a|b|c aliases buy nothing and hurt cache hit rate. */
+const RASTER_FALLBACK = {
+  version: 8,
+  sources: {
+    osm: {
+      type: "raster",
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    },
+  },
+  layers: [{ id: "osm", type: "raster", source: "osm" }],
+};
+
+const ATTRIBUTION = "OpenFreeMap &copy; OpenMapTiles Data from OpenStreetMap";
+
+function toneFor(issue) {
+  if (issue.safety_risk || issue.priority_score >= 70) return "#C6402C"; // signal
+  if (issue.status === "resolved") return "#2F6E5E"; // verdigris
+  return "#E8B21C"; // chevron
 }
 
-/** MapContainer reads `center`/`zoom` once, at mount. Issues arrive asynchronously, so a
- *  computed centre passed as a prop would never be applied — refit from inside instead. */
-function FitToIssues({ issues }) {
-  const map = useMap();
-  useEffect(() => {
-    if (issues.length === 0) return;
-    const bounds = latLngBounds(issues.map((i) => [i.latitude, i.longitude]));
-    // maxZoom stops a single marker from zooming to street level.
-    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
-  }, [issues, map]);
-  return null;
+/** The basemap is a stock OpenFreeMap style, so its greys are not ours. Repainting
+ *  background and water on load is cheaper than forking the whole style JSON, and keeps
+ *  the map reading as asphalt rather than generic dark-mode grey. */
+function retint(map) {
+  for (const layer of map.getStyle()?.layers ?? []) {
+    try {
+      if (layer.type === "background") {
+        map.setPaintProperty(layer.id, "background-color", "#16181C"); // asphalt
+      } else if (layer.type === "fill" && layer.id.includes("water")) {
+        map.setPaintProperty(layer.id, "fill-color", "#2A2E35"); // kerb
+      }
+    } catch {
+      // A style we did not author may not expose every paint property. Skip and move on.
+    }
+  }
 }
 
 export default function IssueMap({ issues, center = HYDERABAD, zoom = 12, className = "" }) {
+  const mapRef = useRef(null);
+  const [style, setStyle] = useState(VECTOR_STYLE);
+  const [selected, setSelected] = useState(null);
+
+  // fitBounds needs a loaded map, and issues arrive after mount, so refit on both events
+  // rather than passing a computed centre that initialViewState would read once.
+  const fit = useCallback((map, rows) => {
+    if (!map || rows.length === 0) return;
+    const bounds = new LngLatBounds();
+    for (const issue of rows) bounds.extend([issue.longitude, issue.latitude]);
+    // maxZoom stops a single marker from diving to street level.
+    map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
+  }, []);
+
+  const onLoad = useCallback(
+    (event) => {
+      const map = event.target;
+      retint(map);
+      fit(map, issues);
+    },
+    [fit, issues]
+  );
+
+  // A tile 404 also raises `error`; only a style that never loaded should trigger fallback.
+  const onError = useCallback(() => {
+    if (!mapRef.current?.isStyleLoaded()) setStyle(RASTER_FALLBACK);
+  }, []);
+
+  // Issues load asynchronously after mount, so the onLoad refit above can run against an
+  // empty list. MapRef proxies the Map methods, so it is safe to pass straight to fit().
+  useEffect(() => {
+    if (mapRef.current?.isStyleLoaded()) fit(mapRef.current, issues);
+  }, [issues, fit]);
+
   return (
-    <MapContainer
-      center={center}
-      zoom={zoom}
-      scrollWheelZoom={false}
+    <Map
+      ref={mapRef}
+      initialViewState={{ ...center, zoom }}
+      mapStyle={style}
+      scrollZoom={false}
+      dragRotate={false}
+      touchPitch={false}
+      pitchWithRotate={false}
+      attributionControl={false}
+      onLoad={onLoad}
+      onError={onError}
       className={`z-0 ${className}`}
     >
-      <FitToIssues issues={issues} />
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      {issues.map((issue) => (
-        <Marker key={issue.id} position={[issue.latitude, issue.longitude]} icon={markerFor(issue)}>
-          <Popup>
-            <p className="font-data text-[10px] uppercase tracking-signage text-slate">
-              {categoryLabel(issue.category)}
-            </p>
-            <p className="font-display text-sm font-bold">{issue.title}</p>
-            <p className="mt-1 text-xs text-slate">{issue.affected_count} citizens affected</p>
-            <Link to={`/issue/${issue.id}`} className="mt-1 inline-block text-xs underline">
-              Open issue
-            </Link>
-          </Popup>
-        </Marker>
-      ))}
-    </MapContainer>
+      <AttributionControl compact customAttribution={ATTRIBUTION} />
+
+      {issues.map((issue) => {
+        const tone = toneFor(issue);
+        return (
+          <Marker
+            key={issue.id}
+            longitude={issue.longitude}
+            latitude={issue.latitude}
+            anchor="center"
+            onClick={(event) => {
+              // Without this the click reaches the map and closes the popup immediately.
+              event.originalEvent.stopPropagation();
+              setSelected(issue);
+            }}
+          >
+            <div
+              className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center border-2 border-asphalt font-data text-[11px] font-bold"
+              style={{ background: tone, color: tone === "#E8B21C" ? "#16181C" : "#FFFFFF" }}
+            >
+              {issue.priority_score}
+            </div>
+          </Marker>
+        );
+      })}
+
+      {selected && (
+        <Popup
+          longitude={selected.longitude}
+          latitude={selected.latitude}
+          anchor="bottom"
+          offset={22}
+          closeButton={false}
+          onClose={() => setSelected(null)}
+        >
+          <p className="font-data text-[10px] uppercase tracking-signage text-slate">
+            {categoryLabel(selected.category)}
+          </p>
+          <p className="font-display text-sm font-bold">{selected.title}</p>
+          <p className="mt-1 text-xs text-slate">{selected.affected_count} citizens affected</p>
+          <Link to={`/issue/${selected.id}`} className="mt-1 inline-block text-xs underline">
+            Open issue
+          </Link>
+        </Popup>
+      )}
+    </Map>
   );
 }
