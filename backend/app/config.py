@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     # Geocoding
     nominatim_user_agent: str = "AskMyCity/0.1 (contact@example.com)"
 
+    # GHMC grievance portal automation
+    ghmc_portal_url: str = "https://igs.ghmc.gov.in/operator/send_otp_mobile"
+    # True = simulate the portal entirely; no browser, no real filing.
+    ghmc_mock_mode: bool = False
+
     # App
     cors_origins: str = "http://localhost:5173"
     rate_limit_enabled: bool = True

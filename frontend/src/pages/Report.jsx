@@ -4,13 +4,15 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { anonKey } from "../lib/identity.js";
 import { CATEGORY_LABELS, SEVERITY_LABELS, metres, timeAgo } from "../lib/format.js";
+import { compressImage } from "../lib/imageCompressor.js";
+import CameraCapture from "../components/CameraCapture.jsx";
+import LocationAlertModal from "../components/LocationAlertModal.jsx";
 
-// Falls back to the pilot city centre so the flow is still demonstrable on a
-// desktop with no GPS. Always shown to the user, never silently assumed.
+// Falls back to the pilot city centre only as an emergency preview reference.
 const FALLBACK_POSITION = {
   latitude: 17.4948,
   longitude: 78.3996,
-  label: "Hyderabad (approximate)",
+  label: "Hyderabad (approximate - GPS not granted)",
 };
 
 const STEPS = ["Photo", "Location", "What it is", "Who owns it"];
@@ -56,14 +58,23 @@ export default function Report() {
   const [note, setNote] = useState("");
   const [position, setPosition] = useState(null);
   const [locating, setLocating] = useState(true);
+  const [isLocationTraced, setIsLocationTraced] = useState(false);
+  const [showLocationModal, setShowLocationModal] = useState(false);
+
   const [result, setResult] = useState(null);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
+  // Step 03 means "the interpreter is deciding what this is". `busy` cannot express
+  // that: it is also set while compressing an upload, and on a *re-upload* the previous
+  // file is still in state, so `busy && file` lit step 03 during compression.
+  const [analysing, setAnalysing] = useState(false);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
+  function requestLocation() {
+    setLocating(true);
     if (!navigator.geolocation) {
       setPosition(FALLBACK_POSITION);
+      setIsLocationTraced(false);
       setLocating(false);
       return;
     }
@@ -74,26 +85,59 @@ export default function Report() {
           longitude: pos.coords.longitude,
           label: null,
         });
+        setIsLocationTraced(true);
         setLocating(false);
       },
-      () => {
+      (err) => {
+        console.warn("Geolocation acquisition failed:", err);
         setPosition(FALLBACK_POSITION);
+        setIsLocationTraced(false);
         setLocating(false);
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
+  }
+
+  useEffect(() => {
+    requestLocation();
   }, []);
 
   useEffect(() => {
-    if (!file) return undefined;
+    if (!file) {
+      setPreview(null);
+      return undefined;
+    }
     const url = URL.createObjectURL(file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+  async function handleFileInputChange(event) {
+    const rawFile = event.target.files?.[0];
+    if (!rawFile) return;
+    try {
+      setBusy(true);
+      const compressed = await compressImage(rawFile, 1600, 0.85);
+      setFile(compressed);
+    } catch (err) {
+      console.error("Compression error:", err);
+      setFile(rawFile);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function analyze() {
-    if (!file || !position) return;
+    if (!file) return;
+
+    // Check if location is traced
+    if (!position || !isLocationTraced) {
+      setShowLocationModal(true);
+      return;
+    }
+
     setBusy(true);
+    setAnalysing(true);
     setError(null);
     try {
       const data = await api.analyze({
@@ -113,6 +157,7 @@ export default function Report() {
       setError(err.message);
     } finally {
       setBusy(false);
+      setAnalysing(false);
     }
   }
 
@@ -157,7 +202,7 @@ export default function Report() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
       {/* 02 is chosen, 03 is being determined by the analyze call, 04 is the answer. */}
-      <Stepper current={result ? 3 : busy && file ? 2 : step} />
+      <Stepper current={result ? 3 : analysing ? 2 : step} />
 
       <h1 className="mt-6 font-display text-3xl font-extrabold leading-tight">
         {result ? "Here is what we found" : "What is wrong with your city?"}
@@ -165,7 +210,7 @@ export default function Report() {
 
       {!result && (
         <p className="mt-2 max-w-md text-slate">
-          One photo. We identify the problem, find the responsible authority, and check whether
+          One live photo. We identify the problem, find the responsible authority, and check whether
           your neighbours have already reported it.
         </p>
       )}
@@ -181,43 +226,63 @@ export default function Report() {
 
       {!result && (
         <section className="mt-8 space-y-6">
-          <div>
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              className="plate flex w-full flex-col items-center justify-center gap-3 border-dashed py-12 transition hover:border-asphalt/40"
-            >
-              {preview ? (
-                <img src={preview} alt="" className="max-h-64 w-auto object-contain" />
-              ) : (
-                <>
-                  <span className="font-display text-lg font-bold uppercase tracking-signage">
-                    Take or choose a photo
-                  </span>
-                  <span className="font-data text-[11px] uppercase tracking-signage text-slate">
-                    JPEG, PNG or WebP · up to 10 MB
-                  </span>
-                </>
-              )}
-            </button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              capture="environment"
-              className="sr-only"
-              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-            />
-            {preview && (
-              <button
-                type="button"
-                onClick={() => fileInput.current?.click()}
-                className="mt-2 font-data text-[11px] uppercase tracking-signage text-slate underline"
-              >
-                Choose a different photo
-              </button>
-            )}
-          </div>
+          {/* Camera Viewfinder or Frozen Snapshot Preview */}
+          {!preview ? (
+            <div>
+              <p className="eyebrow mb-2">Live Camera Viewfinder</p>
+              <CameraCapture
+                onCapture={(compressedFile) => setFile(compressedFile)}
+                position={position}
+                locating={locating}
+                onRequestLocation={requestLocation}
+              />
+              <div className="mt-2 flex items-center justify-between">
+                <span className="font-data text-[11px] uppercase tracking-signage text-slate">
+                  High-res capture · Auto-compressed
+                </span>
+                <button
+                  type="button"
+                  onClick={() => fileInput.current?.click()}
+                  className="font-data text-[11px] uppercase tracking-signage text-slate underline hover:text-asphalt"
+                >
+                  Upload file fallback
+                </button>
+              </div>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={handleFileInputChange}
+              />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="plate overflow-hidden border-2 border-asphalt relative">
+                <img
+                  src={preview}
+                  alt="Captured civic issue"
+                  className="max-h-80 w-full object-cover"
+                />
+                <div className="absolute top-3 left-3 bg-asphalt/80 backdrop-blur-sm px-2.5 py-1 text-[11px] font-data text-paint border border-paint/20 rounded">
+                  ✓ Photo Captured & Compressed
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFile(null);
+                    setPreview(null);
+                  }}
+                  className="btn-ghost flex-1 justify-center border border-asphalt/20 text-xs py-2"
+                >
+                  🔄 Retake Photo
+                </button>
+              </div>
+            </div>
+          )}
 
           <div>
             <label htmlFor="note" className="eyebrow">
@@ -233,15 +298,35 @@ export default function Report() {
           </div>
 
           <div className="plate px-4 py-3">
-            <p className="eyebrow">Location</p>
-            <p className="mt-1 font-data text-sm tabular-nums">
+            <div className="flex items-center justify-between">
+              <p className="eyebrow">Location Tracking</p>
+              <button
+                type="button"
+                onClick={requestLocation}
+                className="font-data text-[10px] uppercase text-slate underline hover:text-asphalt"
+              >
+                {locating ? "Refreshing…" : "Refresh GPS"}
+              </button>
+            </div>
+            <p className="mt-1 font-data text-sm tabular-nums flex items-center gap-2">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  locating
+                    ? "bg-chevron animate-pulse"
+                    : isLocationTraced
+                    ? "bg-verdigris"
+                    : "bg-signal"
+                }`}
+              />
               {locating
-                ? "Locating…"
-                : `${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`}
+                ? "Locating your device…"
+                : position
+                ? `${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`
+                : "No location available"}
             </p>
-            {position?.label && (
-              <p className="mt-1 text-xs text-slate">
-                Using {position.label} — we could not read your device location.
+            {!isLocationTraced && !locating && (
+              <p className="mt-1 text-xs text-signal font-semibold">
+                ⚠️ Exact location not traced. Tap &quot;Refresh GPS&quot; or enable location permissions.
               </p>
             )}
           </div>
@@ -285,6 +370,13 @@ export default function Report() {
           )}
         </section>
       )}
+
+      {/* Location Warning Alert Modal */}
+      <LocationAlertModal
+        isOpen={showLocationModal}
+        onClose={() => setShowLocationModal(false)}
+        onRetry={requestLocation}
+      />
     </div>
   );
 }

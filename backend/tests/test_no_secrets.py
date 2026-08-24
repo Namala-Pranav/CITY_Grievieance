@@ -158,3 +158,36 @@ class TestPlaceholderDetection:
 
     def test_a_real_looking_value_is_not_a_placeholder(self):
         assert not is_placeholder("https://lixdofbxbonvjgxtjuxt.supabase.co")
+
+class TestRobustness:
+    """A guard that crashes blocks every commit, which is worse than no guard.
+
+    Regression: `staged_content` used `subprocess.run(text=True)` with no explicit
+    encoding, so git output was decoded with the locale codec — cp1252 on Windows. Any
+    staged file containing a UTF-8 byte outside that range killed the reader thread,
+    left stdout as None, and took the hook down with an AttributeError. It fired on a
+    real merge, on a file containing an em dash.
+    """
+
+    def test_non_ascii_content_does_not_crash_the_check(self):
+        content = "# AskMyCity — an em dash, a ₹ sign, and a 🚧 emoji\nAI_PROVIDER=mock\n"
+        assert check(TEMPLATE, content) == []
+
+    def test_non_ascii_alongside_a_real_secret_still_flags_it(self):
+        content = (
+            "# — unicode preamble ₹🚧\n"
+            "OPENROUTER_API_KEY=sk-or-v1-" + "a" * 64 + "\n"
+        )
+        problems = check(TEMPLATE, content)
+        assert any("OpenRouter" in p for p in problems), problems
+
+    def test_empty_content_is_handled(self):
+        """`staged_content` returns "" for a deleted or unreadable path."""
+        assert check(TEMPLATE, "") == []
+
+    def test_git_helper_never_returns_none(self):
+        """The AttributeError came from None.splitlines(); the helper must return str."""
+        from no_secrets import _git
+
+        assert isinstance(_git(["rev-parse", "--short", "HEAD"]), str)
+        assert isinstance(_git(["cat-file", "-p", "definitely-not-an-object"]), str)

@@ -1,13 +1,20 @@
 """AskMyCity API entrypoint."""
 from __future__ import annotations
 
+import asyncio
+import sys
+
+# Ensure subprocesses (used by Playwright) work under asyncio on Windows
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .middleware import RateLimitMiddleware
-from .routers import authorities, feedback, issues, pulse, reports
+from .routers import authorities, feedback, ghmc, issues, pulse, reports
 from .services.storage import LOCAL_UPLOAD_DIR
 
 settings = get_settings()
@@ -34,6 +41,7 @@ app.add_middleware(
 
 app.include_router(reports.router)
 app.include_router(issues.router)
+app.include_router(ghmc.router)
 app.include_router(pulse.router)
 app.include_router(authorities.router)
 app.include_router(feedback.router)
@@ -50,4 +58,6 @@ def health() -> dict:
         "status": "ok",
         "ai_provider": settings.ai_provider,
         "storage": "supabase" if settings.storage_enabled else "local",
+        # "live" means pressing Submit files a real complaint with GHMC.
+        "ghmc_mode": "mock" if settings.ghmc_mock_mode else "live",
     }

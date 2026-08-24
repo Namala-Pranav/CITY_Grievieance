@@ -67,8 +67,56 @@
   }
 }
 
-/* Leaflet inherits the page's neutral, not its own blue. */
-.leaflet-container {
+/* MapLibre inherits the page's neutral, not its own defaults, so a slow tile load settles
+   onto the same off-white as the page instead of flashing the browser default. */
+.maplibregl-map {
   font-family: theme("fontFamily.body");
   background: theme("colors.paint");
+}
+
+/* Zoom controls ship rounded with a soft shadow; this app is square and hard-edged. */
+.maplibregl-ctrl-group {
+  border: 2px solid theme("colors.asphalt");
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid theme("colors.asphalt");
+}
+
+/* Popups ship as rounded white cards with a drop shadow; this app has neither. */
+.maplibregl-popup-content {
+  border: 2px solid theme("colors.asphalt");
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.625rem 0.75rem;
+  background: theme("colors.chalk");
+}
+
+/* The anchor is chosen at runtime by available space, so every direction needs its tip
+   recoloured or the popup grows a stray white arrow. */
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: theme("colors.asphalt");
+}
+
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: theme("colors.asphalt");
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: theme("colors.asphalt");
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: theme("colors.asphalt");
+}
+
+.maplibregl-ctrl-attrib {
+  font-family: theme("fontFamily.data");
+  font-size: 10px;
 }

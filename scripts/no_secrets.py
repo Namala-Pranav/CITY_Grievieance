@@ -53,17 +53,26 @@ PLACEHOLDER_TOKENS = (
 TEMPLATE = re.compile(r"(^|/)\.env[\w.]*\.example$|(^|/)\.env\.sample$")
 
 
-def staged_files() -> list[str]:
+# Decode explicitly. `text=True` alone uses the locale encoding, which on Windows is
+# cp1252 — so any staged file containing a UTF-8 byte outside that range crashed the
+# reader thread, left stdout as None, and took the whole hook down with an
+# AttributeError. A guard that dies on an em dash blocks every commit, which is worse
+# than no guard at all.
+def _git(args: list[str]) -> str:
     out = subprocess.run(
-        ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
-        capture_output=True, text=True, check=True,
+        ["git", *args], capture_output=True, encoding="utf-8", errors="replace"
     )
-    return [line for line in out.stdout.splitlines() if line.strip()]
+    return out.stdout or "" if out.returncode == 0 else ""
+
+
+def staged_files() -> list[str]:
+    return [line for line in _git(
+        ["diff", "--cached", "--name-only", "--diff-filter=ACMR"]
+    ).splitlines() if line.strip()]
 
 
 def staged_content(path: str) -> str:
-    out = subprocess.run(["git", "show", f":{path}"], capture_output=True, text=True)
-    return out.stdout if out.returncode == 0 else ""
+    return _git(["show", f":{path}"])
 
 
 def is_placeholder(value: str) -> bool:

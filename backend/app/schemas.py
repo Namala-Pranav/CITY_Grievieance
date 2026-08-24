@@ -226,3 +226,91 @@ class CityPulseOut(BaseModel):
     most_affected_ward: str | None
     by_category: dict[str, int]
     demo_issue_count: int
+
+
+class GhmcSendOtpRequest(BaseModel):
+    mobile_number: str = Field(..., pattern=r"^\d{10}$", description="10-digit Indian mobile number")
+
+
+class GhmcSendOtpResponse(BaseModel):
+    session_id: str
+    status: str
+    message: str
+
+
+class GhmcVerifyOtpRequest(BaseModel):
+    session_id: str
+    otp: str = Field(..., min_length=4, max_length=8, description="SMS OTP received from GHMC")
+
+
+class GhmcPreparedForm(BaseModel):
+    """What is actually on the GHMC form right now, read back from the page."""
+
+    citizen_name: str = ""
+    mobile_number: str = ""
+    zone: str = ""
+    circle: str = ""
+    ward: str = ""
+    category: str = ""
+    subcategory: str = ""
+    landmark: str = ""
+    description: str = ""
+    photo_attached: bool = False
+    photo_note: str = ""
+
+
+class GhmcVerifyOtpResponse(BaseModel):
+    """The GHMC form is filled but NOT submitted. The citizen submits it themselves."""
+
+    session_id: str
+    status: str
+    prepared: GhmcPreparedForm
+    available_wards: list[str] = []
+    preview_image: str | None = None
+    is_mock: bool = False
+    message: str
+
+
+class GhmcSubmitRequest(BaseModel):
+    session_id: str
+    citizen_name: str | None = Field(None, max_length=120)
+    ward: str | None = Field(None, max_length=120)
+
+
+class GhmcHandoffResponse(BaseModel):
+    """Everything a citizen needs to file this grievance on GHMC themselves."""
+
+    portal_url: str
+    zone: str
+    circle: str
+    category: str
+    subcategory: str
+    landmark: str
+    description: str
+    ward_note: str
+    disclaimer: str
+
+
+class GhmcRecordIdRequest(BaseModel):
+    complaint_id: str = Field(
+        ...,
+        pattern=r"^[A-Za-z0-9/_-]{6,20}$",
+        description="The complaint ID GHMC showed after the citizen filed it themselves",
+    )
+
+
+class GhmcRecordIdResponse(BaseModel):
+    status: str
+    complaint_id: str
+    verified: bool = False
+    message: str
+
+
+class GhmcSubmitResponse(BaseModel):
+    status: str
+    ghmc_ticket_id: str | None = None
+    is_mock: bool = False
+    result_image: str | None = None
+    message: str
+    session_still_open: bool = False
+
