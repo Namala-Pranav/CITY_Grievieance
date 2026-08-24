@@ -170,6 +170,24 @@ Design tokens live in `tailwind.config.js` (asphalt/paint/chevron/signal/verdigr
 `opacity` steps 12 and 15 that Tailwind does not ship). `PriorityMeter` is the signature
 component: each filled segment is one scoring component at its true proportion of 100.
 
+## Credentials
+
+Real values go in `backend/.env`, which is gitignored. `.env.example` documents *shape*
+only and must never carry a value — that mistake has been made twice here, once with an
+OpenRouter key and once with a Supabase URL and publishable key.
+
+A pre-commit hook guards it. Install once per clone:
+
+```bash
+python scripts/no_secrets.py --install
+```
+
+It scans staged content for known credential prefixes (`sk-or-v1-`, `sk-ant-`,
+`sb_secret_`, `sb_publishable_`, JWTs, password-bearing database URLs) and for any
+non-empty assignment to a credential-shaped variable inside a `.env*.example` file.
+Placeholders such as `PROJECT` or `PASSWORD` pass. Override with `--no-verify` only when
+you are certain it is a false positive.
+
 ## Data-honesty rules
 
 These are product requirements from `docs/PLAN.md`, enforced in code. Do not weaken them:
