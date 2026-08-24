@@ -10,40 +10,13 @@ import json
 
 import anthropic
 
-from .base import CATEGORIES, SYSTEM_PROMPT, CivicAnalysis, CivicVisionProvider
+from .base import ANALYSIS_SCHEMA, CATEGORIES, SYSTEM_PROMPT, CivicAnalysis, CivicVisionProvider
 
 # Safety classifiers can decline a request outright (HTTP 200, stop_reason "refusal").
 # Street photography is exactly the kind of input that occasionally trips one, and a
 # refused classification would surface to the citizen as a dead end. Server-side
 # fallbacks re-route by refusal category, so we do not maintain a model list.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
-
-# Hand-written rather than derived from the Pydantic model: structured outputs
-# require `additionalProperties: false` and an explicit `required` list, and the
-# schema is part of the API contract, so it should be visible here.
-ANALYSIS_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "category": {"type": "string", "enum": CATEGORIES},
-        "title": {"type": "string"},
-        "description": {"type": "string"},
-        "severity": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
-        "confidence": {"type": "number"},
-        "safety_risk": {"type": "boolean"},
-        "is_civic_issue": {"type": "boolean"},
-    },
-    "required": [
-        "category",
-        "title",
-        "description",
-        "severity",
-        "confidence",
-        "safety_risk",
-        "is_civic_issue",
-    ],
-    "additionalProperties": False,
-}
-
 
 class AnthropicVisionProvider(CivicVisionProvider):
     name = "anthropic"

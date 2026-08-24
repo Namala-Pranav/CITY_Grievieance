@@ -20,6 +20,9 @@ MATCH_THRESHOLD = 0.55
 EARTH_RADIUS_M = 6_371_000.0
 
 # Issues in these states are settled; a new report is a genuinely new problem.
+# `rejected` is not written yet -- no flow marks an issue false, though enough `incorrect`
+# verifications arguably should. It stays listed so that adding that flow cannot silently
+# start matching new reports against issues the community has already dismissed.
 _CLOSED_STATUSES = {"resolved", "rejected"}
 
 

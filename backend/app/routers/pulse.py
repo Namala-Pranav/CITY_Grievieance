@@ -13,6 +13,10 @@ from ..schemas import CityPulseOut
 
 router = APIRouter(prefix="/api/pulse", tags=["pulse"])
 
+# Only `reported` and `authority_identified` are ever written today. `awaiting_action`
+# is listed deliberately, not by accident: it appears on Screen 6 of docs/PLAN.md and is
+# reserved for when an authority-side signal exists. Keeping it here means adding that
+# writer later cannot silently drop those issues out of the open count.
 _OPEN_STATUSES = {"reported", "authority_identified", "awaiting_action"}
 
 

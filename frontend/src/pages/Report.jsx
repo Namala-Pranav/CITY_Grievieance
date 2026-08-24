@@ -64,6 +64,10 @@ export default function Report() {
   const [result, setResult] = useState(null);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
+  // Step 03 means "the interpreter is deciding what this is". `busy` cannot express
+  // that: it is also set while compressing an upload, and on a *re-upload* the previous
+  // file is still in state, so `busy && file` lit step 03 during compression.
+  const [analysing, setAnalysing] = useState(false);
   const [error, setError] = useState(null);
 
   function requestLocation() {
@@ -133,6 +137,7 @@ export default function Report() {
     }
 
     setBusy(true);
+    setAnalysing(true);
     setError(null);
     try {
       const data = await api.analyze({
@@ -152,6 +157,7 @@ export default function Report() {
       setError(err.message);
     } finally {
       setBusy(false);
+      setAnalysing(false);
     }
   }
 
@@ -195,7 +201,8 @@ export default function Report() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
-      <Stepper current={result ? 3 : step} />
+      {/* 02 is chosen, 03 is being determined by the analyze call, 04 is the answer. */}
+      <Stepper current={result ? 3 : analysing ? 2 : step} />
 
       <h1 className="mt-6 font-display text-3xl font-extrabold leading-tight">
         {result ? "Here is what we found" : "What is wrong with your city?"}
@@ -496,20 +503,55 @@ function ConfirmPanel({ result, draft, setDraft, preview }) {
 }
 
 function DuplicatePanel({ duplicates, busy, onJoin, onCreate }) {
-  const top = duplicates[0];
+  // The engine returns up to five ranked candidates. Showing only the first meant a
+  // citizen whose problem was the second-best match had no way to join it, and would
+  // file the duplicate the whole feature exists to prevent.
+  const [selected, setSelected] = useState(0);
+  const chosen = duplicates[selected];
+  const others = duplicates.length - 1;
 
   return (
     <div className="border-2 border-asphalt bg-chevron/10 p-4">
       <p className="eyebrow">This may already be reported</p>
-      <h2 className="mt-2 font-display text-xl font-extrabold leading-snug">{top.title}</h2>
+      <h2 className="mt-2 font-display text-xl font-extrabold leading-snug">{chosen.title}</h2>
       <p className="mt-1 font-data text-[11px] text-slate">
-        {metres(top.distance_m)} away · {timeAgo(top.created_at)} · {top.reason}
+        {metres(chosen.distance_m)} away · {timeAgo(chosen.created_at)} · {chosen.reason}
       </p>
 
       <p className="mt-4 font-data text-3xl font-bold tabular-nums">
-        {top.affected_count}
+        {chosen.affected_count}
         <span className="ml-2 font-body text-sm font-normal text-slate">citizens affected</span>
       </p>
+
+      {others > 0 && (
+        <fieldset className="mt-4 border-t border-asphalt/15 pt-3">
+          <legend className="eyebrow">
+            {others} other nearby {others === 1 ? "match" : "matches"}
+          </legend>
+          <div className="mt-2 space-y-1">
+            {duplicates.map((candidate, index) => (
+              <label
+                key={candidate.issue_id}
+                className="flex cursor-pointer items-baseline gap-2 text-sm"
+              >
+                <input
+                  type="radio"
+                  name="duplicate-choice"
+                  checked={index === selected}
+                  onChange={() => setSelected(index)}
+                  disabled={busy}
+                />
+                <span className={index === selected ? "font-semibold" : ""}>
+                  {candidate.title}
+                </span>
+                <span className="font-data text-[10px] text-slate">
+                  {metres(candidate.distance_m)}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <p className="mt-4 text-sm leading-relaxed">
         Joining adds your voice to one strong issue instead of filing a duplicate complaint.
@@ -520,7 +562,7 @@ function DuplicatePanel({ duplicates, busy, onJoin, onCreate }) {
           type="button"
           className="btn-dark w-full"
           disabled={busy}
-          onClick={() => onJoin(top.issue_id)}
+          onClick={() => onJoin(chosen.issue_id)}
         >
           {busy ? "Adding you…" : "I am affected too"}
         </button>

@@ -76,3 +76,31 @@ high (damage or health risk), critical (immediate danger to life).
 live exposed wire, or a collapsed road.
 - confidence is your honest certainty in the category. The citizen sees it and can \
 correct you, so do not inflate it."""
+
+
+# Hand-written rather than derived from CivicAnalysis: structured-output modes require
+# `additionalProperties: false` and an explicit `required` list, and this schema is part
+# of the API contract with every provider, so it should be readable in one place.
+# `provider` is deliberately absent -- the adapter stamps that, the model never sets it.
+ANALYSIS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "category": {"type": "string", "enum": CATEGORIES},
+        "title": {"type": "string"},
+        "description": {"type": "string"},
+        "severity": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
+        "confidence": {"type": "number"},
+        "safety_risk": {"type": "boolean"},
+        "is_civic_issue": {"type": "boolean"},
+    },
+    "required": [
+        "category",
+        "title",
+        "description",
+        "severity",
+        "confidence",
+        "safety_risk",
+        "is_civic_issue",
+    ],
+    "additionalProperties": False,
+}

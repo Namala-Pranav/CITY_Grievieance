@@ -14,7 +14,7 @@ execution against it.
 | Plan differentiator | State | Notes |
 |---|---|---|
 | 1. Civic Portal Finder / Authority Registry | Built | 25 rows, 3 cities — **all unverified** |
-| 2. AI Civic Interpreter | Built | Running on `mock`; Claude adapter ready, needs a key |
+| 2. AI Civic Interpreter | Built | Running on `mock`; Claude **and** OpenRouter adapters ready, need a key |
 | 3. Duplicate Issue Engine | Built | Effective radius is narrower than advertised — see below |
 | 4. Community Verification | Built | All 5 signal types wired to priority and status |
 | 5. Civic Priority Score | Built | Explainable breakdown; components sum to the total |
@@ -23,7 +23,7 @@ execution against it.
 Supporting: City Pulse, complaint generator, public issue page, status timeline, map,
 feedback, share, optional auth, rate limiting, migrations, tests, deploy config, PWA manifest.
 
-**Test suite:** 80 tests, all passing. **Migrations:** apply clean from scratch;
+**Test suite:** 137 tests, all passing. **Migrations:** apply clean from scratch;
 `alembic check` reports no drift. **Frontend:** all 17 sources parse.
 
 ---
@@ -74,12 +74,15 @@ feedback, share, optional auth, rate limiting, migrations, tests, deploy config,
 - **Pagination**: `offset` on `GET /api/issues`, with `id` as a tiebreaker so rows cannot be
   skipped or duplicated between pages.
 - **Refusal fallbacks** on both Claude calls.
+- **OpenRouter provider** (`app/ai/openrouter_provider.py`) for both LLM calls, over the
+  OpenAI-compatible endpoint with plain httpx. `AI_PROVIDER=openrouter`.
 
 ### Infrastructure
 
 - **Alembic** owns the schema. `backend/sql/schema.sql` is now a reference copy only.
-- **80 tests** over the priority curve, duplicate boundaries, SLA transitions, JWT
-  verification, vote identity, and rate limiting. In-memory SQLite; no credentials.
+- **137 tests** over the priority curve, duplicate boundaries, SLA transitions, JWT
+  verification, vote identity, rate limiting, the OpenRouter adapter, and geocode caching/throttling. In-memory
+  SQLite and a mocked transport; no credentials, no network, no spend.
 - **Deployment**: `backend/Dockerfile`, `frontend/Dockerfile` + nginx SPA rewrite,
   `docker-compose.yml` (Postgres), `render.yaml`, GitHub Actions CI.
 - **PWA**: manifest, icons, Open Graph tags.
@@ -133,6 +136,11 @@ the hero moment.
       photography routinely captures faces and number plates. Four options are written up in
       `docs/TECH_STACK.md` → "Image PII redaction". The cheapest honest option is to stop
       publishing the photo until real redaction exists.
+
+      This now has a second edge: on `AI_PROVIDER=openrouter` those same unredacted
+      photographs are sent to a free, anonymous evaluation endpoint that very likely
+      retains them. Redaction-before-upload matters more under that provider than under a
+      paid one with a stated retention policy.
 - [ ] **Verify the Authority Registry.** All 25 rows, against official sources. Replace the
       `SEED - NEEDS TEAM VERIFICATION` marker and set real `last_verified` dates. This is
       human work — it must not be generated.
@@ -145,12 +153,20 @@ the hero moment.
 - [ ] Create a **public** bucket named by `SUPABASE_BUCKET`; set `SUPABASE_URL` and
       `SUPABASE_SERVICE_KEY`.
 - [ ] Set `SUPABASE_JWT_SECRET` to enable auth (Project Settings → API → JWT Secret).
-- [ ] Set `ANTHROPIC_API_KEY` and flip `AI_PROVIDER=anthropic`.
+- [ ] Set an LLM key and flip the provider — either `ANTHROPIC_API_KEY` +
+      `AI_PROVIDER=anthropic`, or `OPENROUTER_API_KEY` + `AI_PROVIDER=openrouter`
+      (default model `stealth/ox-alpha`: free, vision-capable, but a stealth listing
+      that can be withdrawn without notice).
 - [ ] Set `NOMINATIM_USER_AGENT` to a real contact address — required by Nominatim's policy.
 - [ ] Confirm with `GET /api/health`: it must report `ai_provider: anthropic` and
       `storage: supabase`. Per `CLAUDE.md`, never judge classification quality before this.
 
 ### 3. Once the key is live
+
+- [ ] **`stealth/ox-alpha` is measured at 21–48 s per classification** against a flow that
+      assumes seconds, and it does not honour strict schema mode. Benchmark a purpose-built
+      vision model on OpenRouter before real traffic — `OPENROUTER_MODEL` is one env var.
+      See `docs/TECH_STACK.md` → "Measured behaviour".
 
 - [ ] Benchmark classification on real Hyderabad photographs before trusting it. Misrouting
       a complaint costs a citizen something.
@@ -167,17 +183,30 @@ the hero moment.
 - [ ] TypeScript across the API boundary; Pydantic already defines that contract on one side.
 - [ ] Move rate limiting to a shared store before running more than one instance — the
       current limiter is per-process.
-- [ ] Cache and throttle Nominatim; it rate-limits at ~1 req/s and will fail during a demo.
+- [x] Cache and throttle Nominatim — **done.** ~11 m coordinate cache, 60 s negative
+      cache so an outage does not cost every report another doomed 6 s wait, and a
+      slot-reservation throttle that sheds to the bounds fallback rather than making a
+      citizen queue behind a rate limit they cannot see.
 - [ ] Orphaned upload cleanup: `store_image` runs on every analyze, before the citizen
       confirms, so abandoned reports leave files behind.
 
-### 5. Known dead code
+### 5. Unused code
 
-- [ ] `awaiting_action` and `rejected` statuses are read but never written.
-- [ ] `api.health()` has no caller.
-- [ ] `GET /api/authorities` and `/api/authorities/cities` have no frontend caller.
-- [ ] `DuplicatePanel` renders only `duplicates[0]`, discarding the rest.
-- [ ] `Report.jsx` stepper index 2 is never the active state.
+- [x] `DuplicatePanel` rendered only `duplicates[0]` — **fixed.** All ranked candidates are
+      now selectable, so a citizen whose problem is the second-best match can join it
+      instead of filing the duplicate the feature exists to prevent.
+- [x] `Report.jsx` stepper index 2 was never active — **fixed.** Step 03 is now the
+      analyze call, which is what "What it is" actually describes.
+- [x] `api.health()` had no caller — **fixed, and put to work.** The footer now shows the
+      live provider and storage backend, and raises a "Demo mode" notice when
+      `ai_provider` is `mock`, so stub output cannot be mistaken for classification. That
+      is the plan's §11 rule enforced by the UI rather than by memory.
+- [ ] `GET /api/authorities` and `/api/authorities/cities` still have no frontend caller.
+      A coverage view would use them and would surface registry gaps honestly.
+- [x] `awaiting_action` and `rejected` statuses — **not dead code; corrected.** Both are
+      forward-looking guards. Removing them would mean a later writer silently drops
+      issues from the open count, or starts matching new reports against dismissed ones.
+      Now annotated as reserved at each site.
 
 ---
 

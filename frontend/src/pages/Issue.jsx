@@ -293,9 +293,11 @@ export default function Issue() {
       <section className="mt-8">
         <h2 className="font-display text-lg font-extrabold">Take it to the authority</h2>
 
+        {/* Hyderabad only. The `|| !issue.city` clause that used to be here offered GHMC
+            filing for a Bengaluru or Delhi issue whose city failed to reverse-geocode --
+            both are documented beta cities, so that routed citizens to the wrong body. */}
         {(issue.city?.toLowerCase() === "hyderabad" ||
-          issue.authority?.authority_name?.toLowerCase().includes("ghmc") ||
-          !issue.city) && (
+          issue.authority?.authority_name?.toLowerCase().includes("ghmc")) && (
           <div className="plate mt-4 p-5 border-2 border-chevron bg-chalk shadow-sm">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 bg-chevron px-2 py-0.5 font-data text-[10px] font-extrabold uppercase tracking-signage text-asphalt">

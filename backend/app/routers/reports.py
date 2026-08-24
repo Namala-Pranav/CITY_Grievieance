@@ -40,7 +40,15 @@ async def analyze_report(
     # Location first — the model gets the place name as context.
     geo = await reverse_geocode(latitude, longitude)
 
-    provider = get_provider()
+    # Constructing the provider can fail on its own -- a missing OPENROUTER_API_KEY or
+    # ANTHROPIC_API_KEY, or an unknown AI_PROVIDER. That is a server misconfiguration, not
+    # a bad request and not an upstream outage, so it gets its own 503 with the real
+    # reason. Left uncaught it surfaced as a bare 500 with nothing to act on.
+    try:
+        provider = get_provider()
+    except (ValueError, ImportError) as exc:
+        raise HTTPException(503, f"AI provider is not configured: {exc}") from exc
+
     try:
         analysis = await provider.analyze(
             image_bytes,
