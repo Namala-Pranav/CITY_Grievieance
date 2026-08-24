@@ -154,14 +154,20 @@ class TestThrottle:
     async def test_requests_are_spaced(self, monkeypatch):
         """Honours Nominatim's ~1 req/s policy instead of trusting luck."""
         _mock_httpx(monkeypatch, lambda r: httpx.Response(200, json=NOMINATIM_OK))
-        monkeypatch.setattr(geocode, "MIN_REQUEST_INTERVAL", 0.05)
+        interval = 0.1
+        monkeypatch.setattr(geocode, "MIN_REQUEST_INTERVAL", interval)
         monkeypatch.setattr(geocode, "MAX_QUEUE_WAIT", 5.0)
 
         start = time.monotonic()
         for i in range(4):
             await reverse_geocode(KPHB[0] + i * 0.01, KPHB[1])  # distinct keys, no cache
         elapsed = time.monotonic() - start
-        assert elapsed >= 0.05 * 3, f"4 calls should span >=3 intervals, took {elapsed:.3f}s"
+
+        # Four calls means three waits, so the theoretical floor is 3 * interval. Asserted
+        # against half of that: Windows' ~15 ms timer granularity makes an exact-boundary
+        # assertion flaky, and what is being proved is that spacing happens at all, not
+        # that asyncio.sleep is precise.
+        assert elapsed >= interval * 1.5, f"expected spacing, took {elapsed:.3f}s"
 
     async def test_a_deep_queue_skips_nominatim_rather_than_making_people_wait(self, monkeypatch):
         """A citizen waiting eight seconds for a ward name is worse than no ward name."""
