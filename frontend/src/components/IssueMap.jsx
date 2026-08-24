@@ -1,5 +1,5 @@
 import { LngLatBounds } from "maplibre-gl";
-import { Map, Marker, Popup } from "@vis.gl/react-maplibre";
+import { Map, Marker, NavigationControl, Popup } from "@vis.gl/react-maplibre";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -9,9 +9,19 @@ const HYDERABAD = { longitude: 78.4772, latitude: 17.4065 };
 
 /** OpenFreeMap: no API key, no rate limit, but donation-funded with no SLA, so the raster
  *  fallback below is the geocode.py pattern applied to tiles — a tile outage degrades the
- *  map instead of blanking it. Their terms require attribution; both styles carry their own
- *  in the style JSON, so adding it again via customAttribution printed it twice. */
-const VECTOR_STYLE = "https://tiles.openfreemap.org/styles/dark";
+ *  map instead of blanking it. Their terms require attribution; every style carries its own
+ *  in the style JSON, so adding it again via customAttribution printed it twice.
+ *
+ *  There is no `3d` style endpoint despite the one on their homepage picker — it 404s.
+ *  Liberty is the style that ships a `building-3d` fill-extrusion layer, so "3d" here is
+ *  Liberty plus a camera pitch. That layer is minzoom 14 and reads `render_height` straight
+ *  from the tile, and only ~1% of central Hyderabad buildings carry a height tag, so most
+ *  extrude to a default and the city reads as a uniform carpet rather than a skyline. */
+const BASEMAPS = {
+  light: { url: "https://tiles.openfreemap.org/styles/positron", pitch: 0, fitZoom: 15 },
+  street: { url: "https://tiles.openfreemap.org/styles/liberty", pitch: 0, fitZoom: 15 },
+  "3d": { url: "https://tiles.openfreemap.org/styles/liberty", pitch: 55, fitZoom: 16.5 },
+};
 
 /** Single-host OSM: the {s}.tile subdomain scheme is deprecated — tile.openstreetmap.org
  *  speaks HTTP/2, so the a|b|c aliases buy nothing and hurt cache hit rate. */
@@ -35,16 +45,14 @@ function toneFor(issue) {
   return "#E8B21C"; // chevron
 }
 
-/** The basemap is a stock OpenFreeMap style, so its greys are not ours. Repainting
- *  background and water on load is cheaper than forking the whole style JSON, and keeps
- *  the map reading as asphalt rather than generic dark-mode grey. */
+/** The basemap is a stock OpenFreeMap style, so its neutrals are not ours. Repainting the
+ *  background on load is cheaper than forking the style JSON, and pulls the paper the map
+ *  sits on onto the same off-white as the rest of the page. */
 function retint(map) {
   for (const layer of map.getStyle()?.layers ?? []) {
     try {
       if (layer.type === "background") {
-        map.setPaintProperty(layer.id, "background-color", "#16181C"); // asphalt
-      } else if (layer.type === "fill" && layer.id.includes("water")) {
-        map.setPaintProperty(layer.id, "fill-color", "#2A2E35"); // kerb
+        map.setPaintProperty(layer.id, "background-color", "#F2F4F1"); // paint
       }
     } catch {
       // A style we did not author may not expose every paint property. Skip and move on.
@@ -52,10 +60,24 @@ function retint(map) {
   }
 }
 
-export default function IssueMap({ issues, center = HYDERABAD, zoom = 12, className = "" }) {
+export default function IssueMap({
+  issues,
+  center = HYDERABAD,
+  zoom = 12,
+  basemap = "light",
+  className = "",
+}) {
+  const base = BASEMAPS[basemap] ?? BASEMAPS.light;
+  const is3d = basemap === "3d";
   const mapRef = useRef(null);
-  const [style, setStyle] = useState(VECTOR_STYLE);
+  const [style, setStyle] = useState(base.url);
   const [selected, setSelected] = useState(null);
+
+  // Switching basemap swaps the style URL, but not if the raster fallback is already in
+  // play -- that would loop straight back into the failure that triggered it.
+  useEffect(() => {
+    setStyle((current) => (typeof current === "string" ? base.url : current));
+  }, [base.url]);
 
   // fitBounds needs a loaded map, and issues arrive after mount, so refit on both events
   // rather than passing a computed centre that initialViewState would read once.
@@ -63,9 +85,10 @@ export default function IssueMap({ issues, center = HYDERABAD, zoom = 12, classN
     if (!map || rows.length === 0) return;
     const bounds = new LngLatBounds();
     for (const issue of rows) bounds.extend([issue.longitude, issue.latitude]);
-    // maxZoom stops a single marker from diving to street level.
-    map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
-  }, []);
+    // maxZoom stops a single marker from diving to street level. 3D needs a closer camera:
+    // the extrusion layer is minzoom 14, so a city-wide fit renders no buildings at all.
+    map.fitBounds(bounds, { padding: 48, maxZoom: base.fitZoom, pitch: base.pitch, duration: 0 });
+  }, [base.fitZoom, base.pitch]);
 
   const onLoad = useCallback(
     (event) => {
@@ -97,13 +120,18 @@ export default function IssueMap({ issues, center = HYDERABAD, zoom = 12, classN
         initialViewState={{ ...center, zoom }}
         mapStyle={style}
         scrollZoom={false}
-        dragRotate={false}
-        touchPitch={false}
-        pitchWithRotate={false}
+        dragRotate={is3d}
+        touchPitch={is3d}
+        pitchWithRotate={is3d}
+        maxPitch={is3d ? 60 : 0}
         onLoad={onLoad}
         onError={onError}
         style={{ width: "100%", height: "100%" }}
       >
+        {/* Scroll zoom is off so the page still scrolls over the map, which leaves no way
+            to zoom at all -- and 3D buildings never appear below z14. */}
+        <NavigationControl position="top-right" showCompass={is3d} visualizePitch={is3d} />
+
         {issues.map((issue) => {
           const tone = toneFor(issue);
           return (

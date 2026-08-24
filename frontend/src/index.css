@@ -67,11 +67,22 @@
   }
 }
 
-/* MapLibre inherits the page's neutral, not its own defaults. The dark basemap needs
-   asphalt behind it so a slow tile load does not flash white. */
+/* MapLibre inherits the page's neutral, not its own defaults, so a slow tile load settles
+   onto the same off-white as the page instead of flashing the browser default. */
 .maplibregl-map {
   font-family: theme("fontFamily.body");
-  background: theme("colors.asphalt");
+  background: theme("colors.paint");
+}
+
+/* Zoom controls ship rounded with a soft shadow; this app is square and hard-edged. */
+.maplibregl-ctrl-group {
+  border: 2px solid theme("colors.asphalt");
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid theme("colors.asphalt");
 }
 
 /* Popups ship as rounded white cards with a drop shadow; this app has neither. */
