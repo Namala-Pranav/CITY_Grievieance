@@ -23,7 +23,7 @@ execution against it.
 Supporting: City Pulse, complaint generator, public issue page, status timeline, map,
 feedback, share, optional auth, rate limiting, migrations, tests, deploy config, PWA manifest.
 
-**Test suite:** 98 tests, all passing. **Migrations:** apply clean from scratch;
+**Test suite:** 116 tests, all passing. **Migrations:** apply clean from scratch;
 `alembic check` reports no drift. **Frontend:** all 17 sources parse.
 
 ---
@@ -80,8 +80,8 @@ feedback, share, optional auth, rate limiting, migrations, tests, deploy config,
 ### Infrastructure
 
 - **Alembic** owns the schema. `backend/sql/schema.sql` is now a reference copy only.
-- **98 tests** over the priority curve, duplicate boundaries, SLA transitions, JWT
-  verification, vote identity, rate limiting, and the OpenRouter adapter. In-memory
+- **116 tests** over the priority curve, duplicate boundaries, SLA transitions, JWT
+  verification, vote identity, rate limiting, the OpenRouter adapter, and geocode caching/throttling. In-memory
   SQLite and a mocked transport; no credentials, no network, no spend.
 - **Deployment**: `backend/Dockerfile`, `frontend/Dockerfile` + nginx SPA rewrite,
   `docker-compose.yml` (Postgres), `render.yaml`, GitHub Actions CI.
@@ -178,17 +178,30 @@ the hero moment.
 - [ ] TypeScript across the API boundary; Pydantic already defines that contract on one side.
 - [ ] Move rate limiting to a shared store before running more than one instance — the
       current limiter is per-process.
-- [ ] Cache and throttle Nominatim; it rate-limits at ~1 req/s and will fail during a demo.
+- [x] Cache and throttle Nominatim — **done.** ~11 m coordinate cache, 60 s negative
+      cache so an outage does not cost every report another doomed 6 s wait, and a
+      slot-reservation throttle that sheds to the bounds fallback rather than making a
+      citizen queue behind a rate limit they cannot see.
 - [ ] Orphaned upload cleanup: `store_image` runs on every analyze, before the citizen
       confirms, so abandoned reports leave files behind.
 
-### 5. Known dead code
+### 5. Unused code
 
-- [ ] `awaiting_action` and `rejected` statuses are read but never written.
-- [ ] `api.health()` has no caller.
-- [ ] `GET /api/authorities` and `/api/authorities/cities` have no frontend caller.
-- [ ] `DuplicatePanel` renders only `duplicates[0]`, discarding the rest.
-- [ ] `Report.jsx` stepper index 2 is never the active state.
+- [x] `DuplicatePanel` rendered only `duplicates[0]` — **fixed.** All ranked candidates are
+      now selectable, so a citizen whose problem is the second-best match can join it
+      instead of filing the duplicate the feature exists to prevent.
+- [x] `Report.jsx` stepper index 2 was never active — **fixed.** Step 03 is now the
+      analyze call, which is what "What it is" actually describes.
+- [x] `api.health()` had no caller — **fixed, and put to work.** The footer now shows the
+      live provider and storage backend, and raises a "Demo mode" notice when
+      `ai_provider` is `mock`, so stub output cannot be mistaken for classification. That
+      is the plan's §11 rule enforced by the UI rather than by memory.
+- [ ] `GET /api/authorities` and `/api/authorities/cities` still have no frontend caller.
+      A coverage view would use them and would surface registry gaps honestly.
+- [x] `awaiting_action` and `rejected` statuses — **not dead code; corrected.** Both are
+      forward-looking guards. Removing them would mean a later writer silently drops
+      issues from the open count, or starts matching new reports against dismissed ones.
+      Now annotated as reserved at each site.
 
 ---
 

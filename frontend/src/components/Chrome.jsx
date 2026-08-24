@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
+
+import { api } from "../lib/api.js";
 
 const NAV = [
   { to: "/", label: "Home", end: true },
@@ -49,9 +52,34 @@ export function Header() {
 }
 
 export function Footer() {
+  // Plan section 11 and the data-honesty rules: the mock provider does no vision at all,
+  // so its output must never read as classification. Rather than trust everyone to
+  // remember which provider is configured, ask the server and say so on every page.
+  const [health, setHealth] = useState(null);
+
+  useEffect(() => {
+    api
+      .health()
+      .then(setHealth)
+      .catch(() => setHealth(null)); // an unreachable API is not worth a scary banner
+  }, []);
+
+  const mocked = health?.ai_provider === "mock";
+
   return (
     <footer className="mt-16 border-t border-asphalt/12 bg-asphalt text-paint">
       <div className="mx-auto max-w-5xl px-4 py-10">
+        {mocked && (
+          <p className="mb-6 border-l-4 border-chevron bg-chevron/10 px-4 py-3 font-body text-sm leading-relaxed text-paint">
+            <span className="font-data text-[10px] uppercase tracking-signage text-chevron">
+              Demo mode
+            </span>
+            <br />
+            No vision model is connected. Issue categories and severities on this instance
+            come from a deterministic stub, not from image analysis, and must not be read as
+            classifications.
+          </p>
+        )}
         <p className="max-w-2xl font-body text-sm leading-relaxed text-paint/70">
           AskMyCity is an independent civic-technology platform. It is not affiliated with any
           government body, does not submit complaints on your behalf, and cannot guarantee a
@@ -60,6 +88,11 @@ export function Footer() {
         <p className="eyebrow mt-6 text-paint/40">
           Authority registry covers Hyderabad · Bengaluru and Delhi in beta
         </p>
+        {health && (
+          <p className="eyebrow mt-2 text-paint/30">
+            AI provider: {health.ai_provider} · storage: {health.storage}
+          </p>
+        )}
       </div>
     </footer>
   );

@@ -22,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 
 from ..models import CivicIssue
 
+# `rejected` is reserved, not yet written by any flow -- see services/duplicates.py.
 CLOSED_STATUSES = {"resolved", "rejected"}
 DUE_SOON_HOURS = 24
 
