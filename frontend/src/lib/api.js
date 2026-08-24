@@ -51,4 +51,20 @@ export const api = {
   pulse: (city) => request(`/api/pulse?city=${encodeURIComponent(city)}`),
   sendFeedback: (payload) => json("/api/feedback", "POST", payload),
   feedbackSummary: () => request("/api/feedback/summary"),
+  sendGhmcOtp: (id, mobileNumber) =>
+    json(`/api/issues/${id}/ghmc/send-otp`, "POST", { mobile_number: mobileNumber }),
+  verifyGhmcOtp: (id, { sessionId, otp }) =>
+    json(`/api/issues/${id}/ghmc/verify-otp`, "POST", {
+      session_id: sessionId,
+      otp,
+    }),
+  ghmcHandoff: (id) => request(`/api/issues/${id}/ghmc/handoff`),
+  recordGhmcId: (id, complaintId) =>
+    json(`/api/issues/${id}/ghmc/record-id`, "POST", { complaint_id: complaintId }),
+  submitGhmc: (id, { sessionId, citizenName, ward }) =>
+    json(`/api/issues/${id}/ghmc/submit`, "POST", {
+      session_id: sessionId,
+      citizen_name: citizenName || null,
+      ward: ward || null,
+    }),
 };

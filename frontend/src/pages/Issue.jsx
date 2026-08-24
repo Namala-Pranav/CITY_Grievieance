@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import FeedbackPrompt from "../components/FeedbackPrompt.jsx";
+import GhmcAutoFilerModal from "../components/GhmcAutoFilerModal.jsx";
 import PriorityMeter from "../components/PriorityMeter.jsx";
 import SlaWatch from "../components/SlaWatch.jsx";
 import { api } from "../lib/api.js";
@@ -26,6 +27,7 @@ export default function Issue() {
   const [busy, setBusy] = useState(null);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(null);
+  const [isGhmcModalOpen, setIsGhmcModalOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -83,6 +85,19 @@ export default function Issue() {
       setTimeout(() => setCopied(false), 2500);
     } catch {
       setError("Your browser blocked the clipboard. Select the text and copy it manually.");
+    }
+  }
+
+  function handleOpenOfficialChannel() {
+    if (!complaint?.official_url) return;
+
+    // Auto-copy complaint text for instant manual paste fallback
+    try {
+      navigator.clipboard.writeText(complaint.complaint_text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+    } catch (err) {
+      console.warn("Auto-clipboard copy:", err);
     }
   }
 
@@ -274,50 +289,92 @@ export default function Issue() {
 
       <SlaWatch issueId={issue.id} sla={issue.sla} />
 
-      {/* ------------------------------------------------- complaint */}
+      {/* ------------------------------------------------- authority filing */}
       <section className="mt-8">
         <h2 className="font-display text-lg font-extrabold">Take it to the authority</h2>
-        {!complaint ? (
-          <>
-            <p className="mt-1 text-sm text-slate">
-              We draft the complaint. You submit it — AskMyCity never submits on your behalf.
+
+        {(issue.city?.toLowerCase() === "hyderabad" ||
+          issue.authority?.authority_name?.toLowerCase().includes("ghmc") ||
+          !issue.city) && (
+          <div className="plate mt-4 p-5 border-2 border-chevron bg-chalk shadow-sm">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 bg-chevron px-2 py-0.5 font-data text-[10px] font-extrabold uppercase tracking-signage text-asphalt">
+                <span>⚡</span> 1-Click GHMC Direct Filing
+              </span>
+              <span className="font-data text-[10px] uppercase tracking-signage text-slate">
+                Official Portal
+              </span>
+            </div>
+            <h3 className="mt-2.5 font-display text-base font-extrabold text-asphalt">
+              Auto-File with Greater Hyderabad Municipal Corporation
+            </h3>
+            <p className="mt-1 text-xs text-slate leading-relaxed">
+              Our automated backend agent maps this report to the official GHMC portal (Zone, Circle,
+              Category & Photographic Evidence) and returns your official Grievance Reference ID.
             </p>
             <button
               type="button"
-              className="btn-primary mt-4 w-full"
-              disabled={busy === "complaint"}
-              onClick={loadComplaint}
+              className="btn-primary mt-4 w-full justify-center"
+              onClick={() => setIsGhmcModalOpen(true)}
             >
-              {busy === "complaint" ? "Drafting…" : "Generate complaint"}
+              ⚡ Auto-File with GHMC (Instant SMS OTP)
             </button>
-          </>
-        ) : (
-          <div className="mt-4 space-y-4">
-            <p className="text-sm text-slate">{complaint.instructions}</p>
-            <pre className="plate max-h-80 overflow-auto whitespace-pre-wrap p-4 font-data text-[12px] leading-relaxed">
-              {complaint.complaint_text}
-            </pre>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-dark flex-1" onClick={copyComplaint}>
-                {copied ? "Copied" : "Copy complaint"}
-              </button>
-              {complaint.official_url && (
-                <a
-                  href={complaint.official_url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="btn-ghost flex-1"
-                >
-                  Open official channel
-                </a>
-              )}
-              <button type="button" className="btn-ghost flex-1" onClick={share}>
-                {shared ? "Shared" : "Share"}
-              </button>
-            </div>
           </div>
         )}
+
+        <div className="mt-6 pt-4 border-t border-asphalt/15">
+          <p className="eyebrow mb-2">Manual Submission Option</p>
+          {!complaint ? (
+            <>
+              <p className="mt-1 text-sm text-slate">
+                Prefer to submit yourself? We draft the exact complaint text for you to copy or paste into any helpline.
+              </p>
+              <button
+                type="button"
+                className="btn-ghost mt-3 w-full"
+                disabled={busy === "complaint"}
+                onClick={loadComplaint}
+              >
+                {busy === "complaint" ? "Drafting…" : "Draft complaint text"}
+              </button>
+            </>
+          ) : (
+            <div className="mt-4 space-y-4">
+              <p className="text-sm text-slate">{complaint.instructions}</p>
+              <pre className="plate max-h-80 overflow-auto whitespace-pre-wrap p-4 font-data text-[12px] leading-relaxed">
+                {complaint.complaint_text}
+              </pre>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-dark flex-1" onClick={copyComplaint}>
+                  {copied ? "Copied" : "Copy complaint"}
+                </button>
+                {complaint.official_url && (
+                  <a
+                    href={complaint.official_url}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    onClick={handleOpenOfficialChannel}
+                    className="btn-ghost flex-1 text-center"
+                  >
+                    Open official channel
+                  </a>
+                )}
+                <button type="button" className="btn-ghost flex-1" onClick={share}>
+                  {shared ? "Shared" : "Share"}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </section>
+
+      {/* GHMC Auto-Filer Interactive Modal */}
+      <GhmcAutoFilerModal
+        isOpen={isGhmcModalOpen}
+        onClose={() => setIsGhmcModalOpen(false)}
+        issue={issue}
+        onSuccess={() => load()}
+      />
 
       {/* Asked only of the person who just filed or joined -- not every visitor. */}
       {(justCreated || justJoined) && <FeedbackPrompt issueId={issue.id} />}
