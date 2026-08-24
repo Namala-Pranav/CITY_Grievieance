@@ -20,6 +20,7 @@ from app.ai.openrouter_provider import (
     OpenRouterFollowUpProvider,
     OpenRouterVisionProvider,
     _extract_json,
+    _repair,
 )
 
 VALID = {
@@ -52,6 +53,55 @@ class TestExtractJson:
     def test_raises_something_actionable_on_pure_prose(self):
         with pytest.raises(ValueError, match="did not return JSON"):
             _extract_json("I am unable to analyse this image.")
+
+
+class TestRepair:
+    """Regression cover for a real observation, not a hypothetical.
+
+    Sent `strict: true` with all seven fields in `required`, ox-alpha returned an object
+    with `title` missing, and Pydantic then rejected the whole analysis -- a citizen got a
+    502 because a label was absent.
+    """
+
+    def test_a_missing_title_is_derived_from_the_category(self):
+        out = _repair({**VALID, "title": None})
+        assert out["title"] == "Pothole on a public road"
+        del out["title"]
+
+    def test_a_title_absent_entirely_is_also_filled(self):
+        payload = {k: v for k, v in VALID.items() if k != "title"}
+        assert _repair(payload)["title"]
+
+    def test_a_real_title_is_left_alone(self):
+        assert _repair(dict(VALID))["title"] == VALID["title"]
+
+    def test_off_list_category_becomes_other(self):
+        assert _repair({**VALID, "category": "meteor_strike"})["category"] == "other"
+
+    def test_every_category_has_a_derivable_title(self):
+        for category in CATEGORIES:
+            payload = {k: v for k, v in VALID.items() if k != "title"}
+            payload["category"] = category
+            assert _repair(payload)["title"], f"no fallback title for {category}"
+
+    def test_missing_severity_defaults_to_medium(self):
+        payload = {k: v for k, v in VALID.items() if k != "severity"}
+        assert _repair(payload)["severity"] == "medium"
+
+    def test_confidence_is_never_invented(self):
+        """It is shown to the citizen and asked to be trusted. A guessed number would be
+        a fabricated metric, so a missing confidence must fail loudly instead."""
+        payload = {k: v for k, v in VALID.items() if k != "confidence"}
+        assert "confidence" not in _repair(payload)
+
+    def test_is_civic_issue_is_never_invented(self):
+        """Guessing it would decide on the citizen's behalf whether their report counts."""
+        payload = {k: v for k, v in VALID.items() if k != "is_civic_issue"}
+        assert "is_civic_issue" not in _repair(payload)
+
+    def test_description_is_never_invented(self):
+        payload = {k: v for k, v in VALID.items() if k != "description"}
+        assert "description" not in _repair(payload)
 
 
 def _provider(handler, cls=OpenRouterVisionProvider):
@@ -135,6 +185,24 @@ class TestVisionProvider:
         assert fmt["type"] == "json_schema"
         assert fmt["json_schema"]["strict"] is True
         assert fmt["json_schema"]["schema"] == ANALYSIS_SCHEMA
+
+    async def test_a_response_missing_title_still_succeeds(self, monkeypatch):
+        """End-to-end version of the observed failure: this used to 502."""
+        payload = {k: v for k, v in VALID.items() if k != "title"}
+        provider, patched = _provider(lambda request: _ok(payload))
+        monkeypatch.setattr(httpx, "AsyncClient", patched)
+
+        result = await provider.analyze(b"x", "image/jpeg")
+        assert result.title == "Pothole on a public road"
+        assert result.confidence == VALID["confidence"], "real values must survive repair"
+
+    async def test_a_response_missing_confidence_still_fails(self, monkeypatch):
+        payload = {k: v for k, v in VALID.items() if k != "confidence"}
+        provider, patched = _provider(lambda request: _ok(payload))
+        monkeypatch.setattr(httpx, "AsyncClient", patched)
+
+        with pytest.raises(Exception):
+            await provider.analyze(b"x", "image/jpeg")
 
     async def test_off_list_category_falls_back_to_other(self, monkeypatch):
         """A non-strict endpoint can return a category outside CATEGORIES. Routing sends

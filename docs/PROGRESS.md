@@ -23,7 +23,7 @@ execution against it.
 Supporting: City Pulse, complaint generator, public issue page, status timeline, map,
 feedback, share, optional auth, rate limiting, migrations, tests, deploy config, PWA manifest.
 
-**Test suite:** 116 tests, all passing. **Migrations:** apply clean from scratch;
+**Test suite:** 137 tests, all passing. **Migrations:** apply clean from scratch;
 `alembic check` reports no drift. **Frontend:** all 17 sources parse.
 
 ---
@@ -80,7 +80,7 @@ feedback, share, optional auth, rate limiting, migrations, tests, deploy config,
 ### Infrastructure
 
 - **Alembic** owns the schema. `backend/sql/schema.sql` is now a reference copy only.
-- **116 tests** over the priority curve, duplicate boundaries, SLA transitions, JWT
+- **137 tests** over the priority curve, duplicate boundaries, SLA transitions, JWT
   verification, vote identity, rate limiting, the OpenRouter adapter, and geocode caching/throttling. In-memory
   SQLite and a mocked transport; no credentials, no network, no spend.
 - **Deployment**: `backend/Dockerfile`, `frontend/Dockerfile` + nginx SPA rewrite,
@@ -162,6 +162,11 @@ the hero moment.
       `storage: supabase`. Per `CLAUDE.md`, never judge classification quality before this.
 
 ### 3. Once the key is live
+
+- [ ] **`stealth/ox-alpha` is measured at 21–48 s per classification** against a flow that
+      assumes seconds, and it does not honour strict schema mode. Benchmark a purpose-built
+      vision model on OpenRouter before real traffic — `OPENROUTER_MODEL` is one env var.
+      See `docs/TECH_STACK.md` → "Measured behaviour".
 
 - [ ] Benchmark classification on real Hyderabad photographs before trusting it. Misrouting
       a complaint costs a citizen something.

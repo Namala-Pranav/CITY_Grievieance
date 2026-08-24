@@ -15,9 +15,12 @@ Three things about the default model (`stealth/ox-alpha`) shaped this file:
     Those get withdrawn or renamed without notice, so `OPENROUTER_MODEL` is configurable
     and the provider interface means swapping back costs one env var.
 
-JSON handling is deliberately belt-and-braces. `response_format: json_schema` is
-requested, but stealth endpoints do not always honour strict schema mode, so the parser
-also tolerates a fenced or prose-wrapped object rather than 502-ing the citizen's report.
+JSON handling is deliberately belt-and-braces, and not hypothetically so: sent
+`response_format: json_schema` with `strict: true` and all seven fields in `required`,
+ox-alpha still returned an object with `title` absent. So the parser tolerates a fenced
+or prose-wrapped object, and `_repair` fills the fields that can be filled honestly
+rather than 502-ing a citizen's report over a missing label. See `_repair` for which
+fields are deliberately left to fail.
 """
 from __future__ import annotations
 
@@ -28,8 +31,13 @@ import re
 import httpx
 
 from .base import ANALYSIS_SCHEMA, CATEGORIES, SYSTEM_PROMPT, CivicAnalysis, CivicVisionProvider
-from .followup import FOLLOWUP_SCHEMA, SYSTEM_PROMPT as FOLLOWUP_SYSTEM_PROMPT
-from .followup import FollowUp, FollowUpContext, FollowUpProvider
+from .followup import (
+    FOLLOWUP_SCHEMA,
+    FollowUp,
+    FollowUpContext,
+    FollowUpProvider,
+)
+from .followup import SYSTEM_PROMPT as FOLLOWUP_SYSTEM_PROMPT
 
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_MODEL = "stealth/ox-alpha"
@@ -138,6 +146,53 @@ class _OpenRouterClient:
         return _extract_json(text)
 
 
+# Short, neutral titles derived from the category. Used only when the model omits `title`.
+_TITLE_FROM_CATEGORY = {
+    "pothole": "Pothole on a public road",
+    "garbage": "Uncollected garbage",
+    "streetlight": "Non-functional streetlight",
+    "drainage": "Blocked or damaged drainage",
+    "water_leakage": "Water supply leakage",
+    "illegal_dumping": "Illegal dumping of waste",
+    "broken_signal": "Non-functional traffic signal",
+    "damaged_road": "Damaged road surface",
+    "other": "Civic issue",
+}
+
+
+def _repair(data: dict) -> dict:
+    """Fill in what a non-strict endpoint left out.
+
+    Observed against stealth/ox-alpha: it advertises `response_format` support and was
+    sent `strict: true` with all seven fields in `required`, and still returned an object
+    with `title` absent. Pydantic then rejected the whole analysis and the citizen got a
+    502 over a missing cosmetic field.
+
+    Only fields that can be filled *honestly* are filled:
+
+      * `category` off-list -> "other", which routes to the city's general grievance cell.
+      * `title` missing -> derived from the category. It is a label, not a judgement.
+      * `severity` missing -> "medium", the same default the priority scorer already uses
+        for an unrecognised value.
+
+    `confidence`, `description`, and `is_civic_issue` are deliberately NOT defaulted.
+    Inventing a confidence number would be fabricating a metric the citizen is shown and
+    asked to trust, and guessing `is_civic_issue` would decide on their behalf whether
+    their report is valid. If those are missing the analysis genuinely failed, and a 502
+    is the correct answer.
+    """
+    if data.get("category") not in CATEGORIES:
+        data["category"] = "other"
+
+    if not data.get("title"):
+        data["title"] = _TITLE_FROM_CATEGORY[data["category"]]
+
+    if not data.get("severity"):
+        data["severity"] = "medium"
+
+    return data
+
+
 class OpenRouterVisionProvider(CivicVisionProvider):
     """AI Civic Interpreter over OpenRouter."""
 
@@ -180,14 +235,8 @@ class OpenRouterVisionProvider(CivicVisionProvider):
             name="civic_analysis",
         )
 
-        # The model is told to pick from CATEGORIES and the schema enumerates them, but a
-        # non-strict endpoint can still return something off-list. Routing falls back to
-        # the city's general grievance cell for "other", which is the safe landing spot.
-        if data.get("category") not in CATEGORIES:
-            data["category"] = "other"
-
         data.pop("provider", None)
-        return CivicAnalysis(**data, provider=self.name)
+        return CivicAnalysis(**_repair(data), provider=self.name)
 
 
 class OpenRouterFollowUpProvider(FollowUpProvider):
