@@ -35,9 +35,13 @@ CREDENTIAL_PATTERNS = [
 ]
 
 # Variables whose value is always a credential or an environment-specific endpoint.
+# [ 	]* deliberately, never \s*: under re.MULTILINE, \s matches newlines, so
+# `KEY=` followed by another line captures that next line as if it were the value.
+# This is matched per-line here, so it would be safe either way -- but the pattern is
+# copied elsewhere, and that exact mistake has already destroyed a working .env once.
 SENSITIVE_VARS = re.compile(
     r"^(?:OPENROUTER_API_KEY|ANTHROPIC_API_KEY|SUPABASE_URL|SUPABASE_SERVICE_KEY"
-    r"|SUPABASE_JWT_SECRET|DATABASE_URL|SUPABASE_ANON_KEY)\s*=\s*(\S.*)$"
+    r"|SUPABASE_JWT_SECRET|DATABASE_URL|SUPABASE_ANON_KEY)[ 	]*=[ 	]*(\S.*)$"
 )
 
 # A value containing any of these reads as a placeholder, not a real credential.
