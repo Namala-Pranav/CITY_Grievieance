@@ -1,5 +1,5 @@
 import { LngLatBounds } from "maplibre-gl";
-import { AttributionControl, Map, Marker, Popup } from "@vis.gl/react-maplibre";
+import { Map, Marker, Popup } from "@vis.gl/react-maplibre";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -7,9 +7,10 @@ import { categoryLabel } from "../lib/format.js";
 
 const HYDERABAD = { longitude: 78.4772, latitude: 17.4065 };
 
-/** OpenFreeMap: no API key, no rate limit, but donation-funded with no SLA. Attribution
- *  below is required by their terms; the raster fallback is the geocode.py pattern applied
- *  to tiles, so a tile outage degrades the map instead of blanking it. */
+/** OpenFreeMap: no API key, no rate limit, but donation-funded with no SLA, so the raster
+ *  fallback below is the geocode.py pattern applied to tiles — a tile outage degrades the
+ *  map instead of blanking it. Their terms require attribution; both styles carry their own
+ *  in the style JSON, so adding it again via customAttribution printed it twice. */
 const VECTOR_STYLE = "https://tiles.openfreemap.org/styles/dark";
 
 /** Single-host OSM: the {s}.tile subdomain scheme is deprecated — tile.openstreetmap.org
@@ -27,8 +28,6 @@ const RASTER_FALLBACK = {
   },
   layers: [{ id: "osm", type: "raster", source: "osm" }],
 };
-
-const ATTRIBUTION = "OpenFreeMap &copy; OpenMapTiles Data from OpenStreetMap";
 
 function toneFor(issue) {
   if (issue.safety_risk || issue.priority_score >= 70) return "#C6402C"; // signal
@@ -89,64 +88,69 @@ export default function IssueMap({ issues, center = HYDERABAD, zoom = 12, classN
   }, [issues, fit]);
 
   return (
-    <Map
-      ref={mapRef}
-      initialViewState={{ ...center, zoom }}
-      mapStyle={style}
-      scrollZoom={false}
-      dragRotate={false}
-      touchPitch={false}
-      pitchWithRotate={false}
-      attributionControl={false}
-      onLoad={onLoad}
-      onError={onError}
-      className={`z-0 ${className}`}
-    >
-      <AttributionControl compact customAttribution={ATTRIBUTION} />
-
-      {issues.map((issue) => {
-        const tone = toneFor(issue);
-        return (
-          <Marker
-            key={issue.id}
-            longitude={issue.longitude}
-            latitude={issue.latitude}
-            anchor="center"
-            onClick={(event) => {
-              // Without this the click reaches the map and closes the popup immediately.
-              event.originalEvent.stopPropagation();
-              setSelected(issue);
-            }}
-          >
-            <div
-              className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center border-2 border-asphalt font-data text-[11px] font-bold"
-              style={{ background: tone, color: tone === "#E8B21C" ? "#16181C" : "#FFFFFF" }}
+    // Map takes `id` and `style`, not `className` -- react-leaflet's MapContainer accepted
+    // one, so passing it straight through silently dropped the caller's height and the
+    // container collapsed to 0px. The wrapper keeps IssueMap's props contract unchanged.
+    <div className={`relative z-0 ${className}`}>
+      <Map
+        ref={mapRef}
+        initialViewState={{ ...center, zoom }}
+        mapStyle={style}
+        scrollZoom={false}
+        dragRotate={false}
+        touchPitch={false}
+        pitchWithRotate={false}
+        onLoad={onLoad}
+        onError={onError}
+        style={{ width: "100%", height: "100%" }}
+      >
+        {issues.map((issue) => {
+          const tone = toneFor(issue);
+          return (
+            <Marker
+              key={issue.id}
+              longitude={issue.longitude}
+              latitude={issue.latitude}
+              anchor="center"
+              onClick={(event) => {
+                // Without this the click reaches the map and closes the popup immediately.
+                event.originalEvent.stopPropagation();
+                setSelected(issue);
+              }}
             >
-              {issue.priority_score}
-            </div>
-          </Marker>
-        );
-      })}
+              <div
+                className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center border-2 border-asphalt font-data text-[11px] font-bold"
+                style={{ background: tone, color: tone === "#E8B21C" ? "#16181C" : "#FFFFFF" }}
+              >
+                {issue.priority_score}
+              </div>
+            </Marker>
+          );
+        })}
 
-      {selected && (
-        <Popup
-          longitude={selected.longitude}
-          latitude={selected.latitude}
-          anchor="bottom"
-          offset={22}
-          closeButton={false}
-          onClose={() => setSelected(null)}
-        >
-          <p className="font-data text-[10px] uppercase tracking-signage text-slate">
-            {categoryLabel(selected.category)}
-          </p>
-          <p className="font-display text-sm font-bold">{selected.title}</p>
-          <p className="mt-1 text-xs text-slate">{selected.affected_count} citizens affected</p>
-          <Link to={`/issue/${selected.id}`} className="mt-1 inline-block text-xs underline">
-            Open issue
-          </Link>
-        </Popup>
-      )}
-    </Map>
+        {selected && (
+          <Popup
+            longitude={selected.longitude}
+            latitude={selected.latitude}
+            // No fixed anchor: a marker near the top edge would put the popup outside the
+            // container, which clips it. Leaflet auto-panned to fit; MapLibre does not, so
+            // let it pick the side with room instead.
+            offset={22}
+            maxWidth="260px"
+            closeButton={false}
+            onClose={() => setSelected(null)}
+          >
+            <p className="font-data text-[10px] uppercase tracking-signage text-slate">
+              {categoryLabel(selected.category)}
+            </p>
+            <p className="font-display text-sm font-bold">{selected.title}</p>
+            <p className="mt-1 text-xs text-slate">{selected.affected_count} citizens affected</p>
+            <Link to={`/issue/${selected.id}`} className="mt-1 inline-block text-xs underline">
+              Open issue
+            </Link>
+          </Popup>
+        )}
+      </Map>
+    </div>
   );
 }

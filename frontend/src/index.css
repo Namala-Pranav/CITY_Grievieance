@@ -83,8 +83,26 @@
   background: theme("colors.chalk");
 }
 
-.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+/* The anchor is chosen at runtime by available space, so every direction needs its tip
+   recoloured or the popup grows a stray white arrow. */
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
   border-top-color: theme("colors.asphalt");
+}
+
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: theme("colors.asphalt");
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: theme("colors.asphalt");
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: theme("colors.asphalt");
 }
 
 .maplibregl-ctrl-attrib {
