@@ -1,0 +1,119 @@
+{
+  "authority": "GHMC",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "source": "User-provided GHMC Citizen Entry Form screenshots",
+  "hierarchy": "Zone -> Circle",
+  "zones": [
+    {
+      "zone": "Uppal",
+      "circles": [
+        "Ghatkesar",
+        "Boduppal",
+        "Uppal",
+        "Nacharam",
+        "Kapra"
+      ]
+    },
+    {
+      "zone": "LB Nagar",
+      "circles": [
+        "Saroornagar",
+        "Nagole",
+        "LB Nagar",
+        "Hayathnagar"
+      ]
+    },
+    {
+      "zone": "Shamshabad",
+      "circles": [
+        "Shamshabad",
+        "Jalpally",
+        "Badangpet",
+        "Adibatla"
+      ]
+    },
+    {
+      "zone": "Rajendranagar",
+      "circles": [
+        "Jangammet",
+        "Falaknuma",
+        "Chandrayangutta",
+        "Rajendra Nagar",
+        "Attapur",
+        "Bahadurpura"
+      ]
+    },
+    {
+      "zone": "Charminar",
+      "circles": [
+        "Moosarambagh",
+        "Santosh Nagar",
+        "Yakutpura",
+        "Charminar",
+        "Malakpet"
+      ]
+    },
+    {
+      "zone": "Golconda",
+      "circles": [
+        "Golconda",
+        "Karwan",
+        "Mehdipatnam",
+        "Masab Tank",
+        "Goshamahal"
+      ]
+    },
+    {
+      "zone": "Khairatabad",
+      "circles": [
+        "Khairatabad",
+        "Jubilee Hills",
+        "Yousufguda",
+        "Borabanda",
+        "Ameerpet"
+      ]
+    },
+    {
+      "zone": "Secunderabad",
+      "circles": [
+        "Musheerabad",
+        "Kavadiguda",
+        "Amberpet",
+        "Tarnaka",
+        "Mettuguda"
+      ]
+    },
+    {
+      "zone": "Serilingampally",
+      "circles": [
+        "Serilingampally",
+        "Narsingi",
+        "Miyapur",
+        "Ameenpur",
+        "Patancheruvu"
+      ]
+    },
+    {
+      "zone": "Kukatpally",
+      "circles": [
+        "Madhapur",
+        "Allwyn Colony",
+        "Moosapet",
+        "Kukatpally"
+      ]
+    },
+    {
+      "zone": "Quthbullapur",
+      "circles": [
+        "Dundigal",
+        "Medchal",
+        "Nizampet",
+        "Gajularamaram",
+        "Kompally",
+        "Jeedimetla",
+        "Chintal"
+      ]
+    }
+  ]
+}

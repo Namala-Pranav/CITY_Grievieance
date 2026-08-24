@@ -1,0 +1,176 @@
+{
+  "authority": "GHMC",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "source": "User-provided screenshots of GHMC Citizen Entry Form",
+  "note": "Only categories and subcategories visible in the provided screenshots are included. This is not claimed to be the complete GHMC taxonomy.",
+  "categories": {
+    "Engineering": [
+      "Repairs to Foot Path",
+      "Repairs to Road (Pot holes)",
+      "Illegal Road Cutting",
+      "Repairs of Nala / Drain",
+      "Water logging",
+      "Desilting of Nala / Drain",
+      "No Water Supply in Public Toilet(s)",
+      "Overflowing of Nala / Drain",
+      "Fencing of Nala / Drain",
+      "Improvements in Burial Grounds",
+      "Pending Bill Payments"
+    ],
+    "Electrical": [
+      "Non Glowing of Street Lights",
+      "New Street Light Requirement",
+      "Street Lights Glowing Continuously",
+      "Timer Settings of Street Lights"
+    ],
+    "Food Safety": [
+      "Unhygienic food quality in Hotel",
+      "Selling of Expired food articles",
+      "Selling of Contaminated Food"
+    ],
+    "Entomology(Mosquitos)": [
+      "Mosquitoes Fogging Required",
+      "Reporting of Malaria/Dengue/Other Fevers at Locality",
+      "Spraying in Home /Locality",
+      "Mosquito Menace in the Locality"
+    ],
+    "Veterinary": [
+      "Dog Menace",
+      "Dead Animal Lifting",
+      "Illegal Slaughter of Animals",
+      "Pig Menace",
+      "Monkey Menace",
+      "Stray Cattle on Road",
+      "Animal Rescue",
+      "Illegal Non-Vegetarian Trades",
+      "Illegal Pet Shops and Dog Breeding Centers",
+      "Irregularities in Selling Meat(Unhygienic or Contaminated)",
+      "Reporting of unsterilized dogs",
+      "Dog bite / Attack",
+      "Nuisance created by dogs"
+    ],
+    "Town Planning": [
+      "Footpath Blocked",
+      "Encroachment of Roads",
+      "Unauthorized Construction",
+      "Encroachment of Nala",
+      "Building/ Wall Collapse",
+      "Status of I RS/BRS Application",
+      "Dilapidated Building Condition",
+      "Encroachment of Playground/Parks/Burial Grounds/Community Hall/CURE Properties",
+      "Encroachment by Neighbour",
+      "Cell Tower in Neighborhood",
+      "Status of Individual Building Application",
+      "Encroachment on Public Properties"
+    ],
+    "Urban Biodiversity": [
+      "Fallen Tree Branch",
+      "Tree Fall",
+      "Branch Pruning",
+      "Manning and Security of Park",
+      "Maintenance in Park",
+      "Plantation of trees",
+      "Renovation of Park"
+    ],
+    "Advertisement": [
+      "Unauthorized Hoardings",
+      "Unsafe Hoardings",
+      "Lack of Facilities at Bus Stops",
+      "Nuisance due to Hoarding Lights",
+      "About Air Space"
+    ],
+    "Estates": [
+      "Maintenance in Market /Shopping Complex"
+    ],
+    "Sports": [
+      "Non Availability Coach and other Faculty",
+      "Maintenance of Play grounds/Sport Complex",
+      "Maintenance of Swimming Pools",
+      "Repair of Sports Equipment",
+      "Organizing Sports Camp",
+      "Providing Play Material at Playground",
+      "Children's Play Apparatus in Colony",
+      "Gym Equipment at Community Hall/Vyayam Shalas"
+    ],
+    "Urban Community Development": [
+      "Maintenance of Community Hall",
+      "Maintenance of Old age Homes / Day care centers",
+      "Delay in Bank Linkage to Self Help Groups",
+      "Delay in Jana Sree Beema Yojana",
+      "Delay in Livelihood Activities (Placement Linked Trainings )",
+      "Delay in Urban Self Employment Program",
+      "Delay in Registration In AASARA",
+      "Delay in Issuance of ID Cards",
+      "Delay in Issuance of Duplicate ID Cards",
+      "Delay in Registration in VIKASAM",
+      "Delay in Bank Linkage to Self Help Groups (Disabled )",
+      "Delay in Self Employment Request",
+      "Government Schemes for Disabled",
+      "Organizing Medical Camps /Appliances Camps /Aid",
+      "Illegal Activities / Construction in Community Hall",
+      "Lack of Amenities in Community Hall"
+    ],
+    "Revenue (Property Tax)": [
+      "Payment not Updated",
+      "Interest / Penalty Adjustment",
+      "Change of Name / Mutations",
+      "New Assessment of Property Tax",
+      "Assessment of Vacant Land",
+      "Correction of Door Number / Address",
+      "Correction of Property Tax",
+      "Mutation of property",
+      "Vacancy Remission / Exemption",
+      "GIS Mobile Verification"
+    ],
+    "Elections": [
+      "Form - 6 (Inclusion in electoral roll)",
+      "Form - 7 (Deletion in electoral roll)",
+      "Form - 8 (Correction to particulars entered in electoral roll)",
+      "Form - 8A (Transposition of entry in electoral roll)",
+      "Deletion of Bogus Electors Name",
+      "Delimitation of wards in GHMC"
+    ],
+    "Information Technology": [
+      "Website Related",
+      "Network Related",
+      "Software Related",
+      "GIS Related"
+    ],
+    "Land Acquisition": [
+      "Payment of Compensation",
+      "Payment of Enhanced Compensation",
+      "Delay in Acquisition of Property",
+      "Objection for Acquisition of Property",
+      "Issue Related to Case in Court",
+      "Issue Related to Attachments from Court"
+    ],
+    "Parking": [
+      "Excess Collection of Parking Fee",
+      "Unauthorized Collection of Parking Fee"
+    ],
+    "Lakes": [
+      "Issues of lakes"
+    ],
+    "Sanitation": [
+      "Segregation of Waste is Not Done",
+      "Garbage Dump",
+      "Dustbin Not Cleared",
+      "Garbage Vehicle Not Arrived (SAT)",
+      "Street Sweeping Not Done",
+      "Garbage Burning",
+      "Public Toilet(s) Blockage",
+      "Public Toilet(s) Cleaning",
+      "Road Side Banners/Posters/Flags/Flexes",
+      "No Electricity in Public Toilet(s)",
+      "Garbage Nuisance while Transporting",
+      "Improper Disposal of FecalWaste/septage",
+      "Urination in Public/Open Defecation",
+      "Bulk garbage dumps on roads",
+      "Dumping of un-authorized debris",
+      "Dumping waste garbage in Nalas",
+      "Branch Pruning waste Lifting",
+      "Garbage dump on streets/GVPs"
+    ]
+  }
+}
