@@ -88,10 +88,23 @@ consolidation possible — never collapse it into a single create call.
 
 ### AI providers are swappable and everything downstream is provider-blind
 
-`app/ai/base.py` defines `CivicVisionProvider` and the `CivicAnalysis` result. Routing,
-duplicates, priority, and City Pulse never learn which model produced an analysis. To add a
-provider: implement `analyze()` in a new file under `app/ai/`, register it in
-`app/ai/factory.py`, done.
+`app/ai/base.py` defines `CivicVisionProvider`, the `CivicAnalysis` result, and the shared
+`ANALYSIS_SCHEMA`. Routing, duplicates, priority, and City Pulse never learn which model
+produced an analysis. To add a provider: implement `analyze()` in a new file under
+`app/ai/`, register it in `app/ai/factory.py`, done.
+
+Three vision providers ship: `mock` (default), `anthropic`, and `openrouter`. The same
+three-way split exists for AI Follow-up via `get_followup_provider()`.
+
+**OpenRouter** (`AI_PROVIDER=openrouter`) talks to the OpenAI-compatible
+chat-completions endpoint over plain httpx — no extra SDK. Default model is
+`stealth/ox-alpha`: free, accepts images, 1M context. Two things to know about it.
+Reasoning is *mandatory* on that model and defaults to `max`, so `reasoning_effort` is
+pinned low or a classification overruns the report flow's latency budget. And it is a
+**stealth listing** — an unreleased model published anonymously for evaluation — so it can
+be withdrawn or renamed without notice; `OPENROUTER_MODEL` is configurable for exactly
+that reason. JSON parsing is deliberately tolerant of fences and prose, because stealth
+endpoints do not reliably honour strict `response_format`.
 
 **`MockVisionProvider` is the default and does no vision at all.** It hashes the image bytes to
 pick one of six hardcoded fixtures, and a `note` containing a category name overrides that pick.

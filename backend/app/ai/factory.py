@@ -22,9 +22,21 @@ def get_provider() -> CivicVisionProvider:
             model=settings.ai_model,
         )
 
+    if provider == "openrouter":
+        from .openrouter_provider import OpenRouterVisionProvider
+
+        return OpenRouterVisionProvider(
+            api_key=settings.openrouter_api_key,
+            model=settings.openrouter_model,
+            base_url=settings.openrouter_base_url,
+            referer=settings.openrouter_referer,
+            title=settings.openrouter_title,
+        )
+
     if provider != "mock":
         raise ValueError(
-            f"Unknown AI_PROVIDER {settings.ai_provider!r}. Supported: 'mock', 'anthropic'."
+            f"Unknown AI_PROVIDER {settings.ai_provider!r}. "
+            "Supported: 'mock', 'anthropic', 'openrouter'."
         )
 
     return MockVisionProvider()
@@ -36,12 +48,25 @@ def get_followup_provider() -> FollowUpProvider:
     vision provider -- produces text that is genuinely fit to send."""
     settings = get_settings()
 
-    if settings.ai_provider.lower() == "anthropic":
+    provider = settings.ai_provider.lower()
+
+    if provider == "anthropic":
         from .followup import AnthropicFollowUpProvider
 
         return AnthropicFollowUpProvider(
             api_key=settings.anthropic_api_key,
             model=settings.ai_model,
+        )
+
+    if provider == "openrouter":
+        from .openrouter_provider import OpenRouterFollowUpProvider
+
+        return OpenRouterFollowUpProvider(
+            api_key=settings.openrouter_api_key,
+            model=settings.openrouter_model,
+            base_url=settings.openrouter_base_url,
+            referer=settings.openrouter_referer,
+            title=settings.openrouter_title,
         )
 
     return TemplateFollowUpProvider()

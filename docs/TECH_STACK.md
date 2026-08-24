@@ -162,6 +162,29 @@ model, because structured outputs require `additionalProperties: false` and an e
 `required` list, and the schema is part of the API contract and should be readable at the call
 site.
 
+### OpenRouter — `stealth/ox-alpha`
+
+An alternative backend for both LLM calls, reached over the OpenAI-compatible
+chat-completions endpoint with plain `httpx` rather than a second SDK. Verified against
+`/api/v1/models`: input modalities are text, image and video, context is 1M, and pricing
+is currently zero.
+
+Three properties of the model drove the adapter:
+
+- **Reasoning is mandatory and defaults to `max`.** Unpinned, a single classification
+  would far exceed the seconds-level budget the two-call report flow assumes.
+  `reasoning_effort` is set low.
+- **It is a stealth listing.** Unreleased models published anonymously for evaluation get
+  withdrawn or renamed without notice, so `OPENROUTER_MODEL` is configurable and a
+  withdrawn model surfaces as a recognisable 404.
+- **`is_moderated: false`, and the endpoint is free.** Free evaluation endpoints generally
+  retain prompts. AskMyCity uploads photographs of Indian streets that routinely contain
+  faces and vehicle number plates — see the PII decision below before pointing real
+  citizen traffic at it.
+
+**Revisit when:** the listing disappears, or the model leaves stealth and acquires
+pricing.
+
 ### Provider-agnostic by design
 
 `app/ai/base.py` defines the `CivicVisionProvider` interface. Routing, duplicate detection,
