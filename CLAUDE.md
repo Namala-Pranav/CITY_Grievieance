@@ -88,10 +88,23 @@ consolidation possible — never collapse it into a single create call.
 
 ### AI providers are swappable and everything downstream is provider-blind
 
-`app/ai/base.py` defines `CivicVisionProvider` and the `CivicAnalysis` result. Routing,
-duplicates, priority, and City Pulse never learn which model produced an analysis. To add a
-provider: implement `analyze()` in a new file under `app/ai/`, register it in
-`app/ai/factory.py`, done.
+`app/ai/base.py` defines `CivicVisionProvider`, the `CivicAnalysis` result, and the shared
+`ANALYSIS_SCHEMA`. Routing, duplicates, priority, and City Pulse never learn which model
+produced an analysis. To add a provider: implement `analyze()` in a new file under
+`app/ai/`, register it in `app/ai/factory.py`, done.
+
+Three vision providers ship: `mock` (default), `anthropic`, and `openrouter`. The same
+three-way split exists for AI Follow-up via `get_followup_provider()`.
+
+**OpenRouter** (`AI_PROVIDER=openrouter`) talks to the OpenAI-compatible
+chat-completions endpoint over plain httpx — no extra SDK. Default model is
+`stealth/ox-alpha`: free, accepts images, 1M context. Two things to know about it.
+Reasoning is *mandatory* on that model and defaults to `max`, so `reasoning_effort` is
+pinned low or a classification overruns the report flow's latency budget. And it is a
+**stealth listing** — an unreleased model published anonymously for evaluation — so it can
+be withdrawn or renamed without notice; `OPENROUTER_MODEL` is configurable for exactly
+that reason. JSON parsing is deliberately tolerant of fences and prose, because stealth
+endpoints do not reliably honour strict `response_format`.
 
 **`MockVisionProvider` is the default and does no vision at all.** It hashes the image bytes to
 pick one of six hardcoded fixtures, and a `note` containing a category name overrides that pick.
@@ -156,6 +169,24 @@ A category missing from the registry falls back to that city's `other` row rathe
 Design tokens live in `tailwind.config.js` (asphalt/paint/chevron/signal/verdigris, plus custom
 `opacity` steps 12 and 15 that Tailwind does not ship). `PriorityMeter` is the signature
 component: each filled segment is one scoring component at its true proportion of 100.
+
+## Credentials
+
+Real values go in `backend/.env`, which is gitignored. `.env.example` documents *shape*
+only and must never carry a value — that mistake has been made twice here, once with an
+OpenRouter key and once with a Supabase URL and publishable key.
+
+A pre-commit hook guards it. Install once per clone:
+
+```bash
+python scripts/no_secrets.py --install
+```
+
+It scans staged content for known credential prefixes (`sk-or-v1-`, `sk-ant-`,
+`sb_secret_`, `sb_publishable_`, JWTs, password-bearing database URLs) and for any
+non-empty assignment to a credential-shaped variable inside a `.env*.example` file.
+Placeholders such as `PROJECT` or `PASSWORD` pass. Override with `--no-verify` only when
+you are certain it is a false positive.
 
 ## Data-honesty rules
 

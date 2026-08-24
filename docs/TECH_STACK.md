@@ -162,6 +162,60 @@ model, because structured outputs require `additionalProperties: false` and an e
 `required` list, and the schema is part of the API contract and should be readable at the call
 site.
 
+### OpenRouter — `stealth/ox-alpha`
+
+An alternative backend for both LLM calls, reached over the OpenAI-compatible
+chat-completions endpoint with plain `httpx` rather than a second SDK. Verified against
+`/api/v1/models`: input modalities are text, image and video, context is 1M, and pricing
+is currently zero.
+
+Three properties of the model drove the adapter:
+
+- **Reasoning is mandatory and defaults to `max`.** Unpinned, a single classification
+  would far exceed the seconds-level budget the two-call report flow assumes.
+  `reasoning_effort` is set low.
+- **It is a stealth listing.** Unreleased models published anonymously for evaluation get
+  withdrawn or renamed without notice, so `OPENROUTER_MODEL` is configurable and a
+  withdrawn model surfaces as a recognisable 404.
+- **`is_moderated: false`, and the endpoint is free.** Free evaluation endpoints generally
+  retain prompts. AskMyCity uploads photographs of Indian streets that routinely contain
+  faces and vehicle number plates — see the PII decision below before pointing real
+  citizen traffic at it.
+
+#### Measured behaviour, 24 Aug 2026
+
+Run against the live endpoint with a real key, `reasoning_effort: low`:
+
+| Probe | Result |
+|---|---|
+| Mid-grey 8×8 square | `pothole`, `high`, **conf 0.95**, invented "filled with rainwater… risk to two-wheelers" | 
+| Blank white 64×64 | `is_civic_issue: false`, `other`, conf 0.9, "entirely blank/white; no identifiable scene" |
+| Latency | **48 s** and **21 s** |
+
+Two things follow, and the second is the one that matters.
+
+**It does not honour strict schema mode.** Sent `response_format: json_schema` with
+`strict: true` and all seven fields in `required`, it returned an object with `title`
+absent, which Pydantic rejected and turned into a 502 over a missing label. `_repair` in
+the adapter now fills the fields that can be filled honestly — `title` from the category,
+`severity` to `medium`, off-list `category` to `other` — and deliberately lets
+`confidence`, `description` and `is_civic_issue` fail loudly rather than be invented.
+
+**Latency makes it unsuitable for this flow as it stands.** 21–48 s against a design that
+assumes seconds. It is a reasoning model built for long-horizon agentic work, not a vision
+classifier, and mandatory reasoning at its lowest effort is still this slow. The blank-image
+probe shows judgement is sound where the image is unambiguous; on an ambiguous one it
+over-commits with confident invented detail, which is the worse failure for a product whose
+premise is honest AI output.
+
+**Recommendation:** keep the adapter — it is provider-generic and `OPENROUTER_MODEL` is one
+env var — but benchmark a purpose-built vision model on OpenRouter against real Hyderabad
+photographs before pointing citizens at it. `mock` remains the default so nothing ships
+accidentally.
+
+**Revisit when:** the listing disappears, or the model leaves stealth and acquires
+pricing.
+
 ### Provider-agnostic by design
 
 `app/ai/base.py` defines the `CivicVisionProvider` interface. Routing, duplicate detection,

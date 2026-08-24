@@ -12,6 +12,15 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     ai_model: str = "claude-opus-5"
 
+    # OpenRouter (AI_PROVIDER=openrouter). ox-alpha is a stealth model: free, takes
+    # images, 1M context -- but stealth listings can be withdrawn or renamed without
+    # notice, so the model id is configurable.
+    openrouter_api_key: str = ""
+    openrouter_model: str = "stealth/ox-alpha"
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_referer: str = "https://askmycity.app"
+    openrouter_title: str = "AskMyCity"
+
     # Database
     database_url: str = "sqlite+pysqlite:///./askmycity.db"
 
