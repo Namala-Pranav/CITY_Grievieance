@@ -18,7 +18,6 @@ const HYDERABAD = { longitude: 78.4772, latitude: 17.4065 };
  *  from the tile, and only ~1% of central Hyderabad buildings carry a height tag, so most
  *  extrude to a default and the city reads as a uniform carpet rather than a skyline. */
 const BASEMAPS = {
-  light: { url: "https://tiles.openfreemap.org/styles/positron", pitch: 0, fitZoom: 15 },
   street: { url: "https://tiles.openfreemap.org/styles/liberty", pitch: 0, fitZoom: 15 },
   "3d": { url: "https://tiles.openfreemap.org/styles/liberty", pitch: 55, fitZoom: 16.5 },
 };
@@ -40,7 +39,6 @@ const RASTER_FALLBACK = {
 };
 
 const BASEMAP_LABELS = [
-  ["light", "Light"],
   ["street", "Street"],
   ["3d", "3D"],
 ];
@@ -70,11 +68,11 @@ export default function IssueMap({
   issues,
   center = HYDERABAD,
   zoom = 12,
-  basemap = "light",
+  basemap = "street",
   className = "",
 }) {
   const [active, setActive] = useState(basemap);
-  const base = BASEMAPS[active] ?? BASEMAPS.light;
+  const base = BASEMAPS[active] ?? BASEMAPS.street;
   const is3d = active === "3d";
   const mapRef = useRef(null);
   const [style, setStyle] = useState(base.url);
