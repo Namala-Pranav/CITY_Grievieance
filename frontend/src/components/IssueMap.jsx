@@ -39,6 +39,12 @@ const RASTER_FALLBACK = {
   layers: [{ id: "osm", type: "raster", source: "osm" }],
 };
 
+const BASEMAP_LABELS = [
+  ["light", "Light"],
+  ["street", "Street"],
+  ["3d", "3D"],
+];
+
 function toneFor(issue) {
   if (issue.safety_risk || issue.priority_score >= 70) return "#C6402C"; // signal
   if (issue.status === "resolved") return "#2F6E5E"; // verdigris
@@ -67,8 +73,9 @@ export default function IssueMap({
   basemap = "light",
   className = "",
 }) {
-  const base = BASEMAPS[basemap] ?? BASEMAPS.light;
-  const is3d = basemap === "3d";
+  const [active, setActive] = useState(basemap);
+  const base = BASEMAPS[active] ?? BASEMAPS.light;
+  const is3d = active === "3d";
   const mapRef = useRef(null);
   const [style, setStyle] = useState(base.url);
   const [selected, setSelected] = useState(null);
@@ -79,42 +86,86 @@ export default function IssueMap({
     setStyle((current) => (typeof current === "string" ? base.url : current));
   }, [base.url]);
 
-  // fitBounds needs a loaded map, and issues arrive after mount, so refit on both events
-  // rather than passing a computed centre that initialViewState would read once.
-  const fit = useCallback((map, rows) => {
-    if (!map || rows.length === 0) return;
-    const bounds = new LngLatBounds();
-    for (const issue of rows) bounds.extend([issue.longitude, issue.latitude]);
-    // maxZoom stops a single marker from diving to street level. 3D needs a closer camera:
-    // the extrusion layer is minzoom 14, so a city-wide fit renders no buildings at all.
-    map.fitBounds(bounds, { padding: 48, maxZoom: base.fitZoom, pitch: base.pitch, duration: 0 });
-  }, [base.fitZoom, base.pitch]);
+  /** Frame the camera for the active basemap. Flat modes fit every marker; 3D cannot --
+   *  the extrusion layer is minzoom 14 and a city-wide fit sits around z12, so framing all
+   *  the issues would show a tilted horizon and no buildings at all. 3D is a detail view by
+   *  construction, so it flies to the highest-priority issue at building scale instead. */
+  const frame = useCallback(
+    (map, rows) => {
+      if (!map || rows.length === 0) return;
+      if (is3d) {
+        const worst = rows.reduce((a, b) => (b.priority_score > a.priority_score ? b : a));
+        map.jumpTo({
+          center: [worst.longitude, worst.latitude],
+          zoom: base.fitZoom,
+          pitch: base.pitch,
+          bearing: -20,
+        });
+        return;
+      }
+      const bounds = new LngLatBounds();
+      for (const issue of rows) bounds.extend([issue.longitude, issue.latitude]);
+      // maxZoom stops a single marker from diving to street level.
+      map.fitBounds(bounds, { padding: 48, maxZoom: base.fitZoom, pitch: 0, duration: 0 });
+    },
+    [is3d, base.fitZoom, base.pitch]
+  );
 
   const onLoad = useCallback(
     (event) => {
       const map = event.target;
       retint(map);
-      fit(map, issues);
+      frame(map, issues);
     },
-    [fit, issues]
+    [frame, issues]
   );
+
+  // Swapping style resets paint, so the background has to be retinted again -- onLoad only
+  // fires for the first style, not for later ones.
+  const onStyleData = useCallback((event) => retint(event.target), []);
 
   // A tile 404 also raises `error`; only a style that never loaded should trigger fallback.
   const onError = useCallback(() => {
     if (!mapRef.current?.isStyleLoaded()) setStyle(RASTER_FALLBACK);
   }, []);
 
-  // Issues load asynchronously after mount, so the onLoad refit above can run against an
-  // empty list. MapRef proxies the Map methods, so it is safe to pass straight to fit().
+  // Issues load asynchronously after mount, so the onLoad reframe above can run against an
+  // empty list. MapRef proxies the Map methods, so it is safe to pass straight to frame().
   useEffect(() => {
-    if (mapRef.current?.isStyleLoaded()) fit(mapRef.current, issues);
-  }, [issues, fit]);
+    if (mapRef.current?.isStyleLoaded()) frame(mapRef.current, issues);
+  }, [issues, frame]);
 
   return (
     // Map takes `id` and `style`, not `className` -- react-leaflet's MapContainer accepted
     // one, so passing it straight through silently dropped the caller's height and the
     // container collapsed to 0px. The wrapper keeps IssueMap's props contract unchanged.
     <div className={`relative z-0 ${className}`}>
+      {/* Switching the basemap used to mean editing this component's props, which is not a
+          thing a citizen can do. The control sits over the map rather than in MapPage so
+          IssueMap stays self-contained. */}
+      <div className="absolute left-3 top-3 z-10 flex border-2 border-asphalt bg-chalk">
+        {BASEMAP_LABELS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setActive(key)}
+            aria-pressed={active === key}
+            className={`px-2.5 py-1 font-data text-[10px] uppercase tracking-signage transition-colors ${
+              active === key ? "bg-asphalt text-chalk" : "text-asphalt hover:bg-asphalt/12"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {is3d && (
+        <p className="absolute bottom-3 left-3 z-10 max-w-[15rem] border-2 border-asphalt bg-chalk px-2.5 py-1.5 font-data text-[10px] leading-snug text-asphalt">
+          3D shows the highest-priority issue at street level. Only ~1% of Hyderabad
+          buildings carry a height in OpenStreetMap, so most extrude to a default.
+        </p>
+      )}
+
       <Map
         ref={mapRef}
         initialViewState={{ ...center, zoom }}
@@ -125,6 +176,7 @@ export default function IssueMap({
         pitchWithRotate={is3d}
         maxPitch={is3d ? 60 : 0}
         onLoad={onLoad}
+        onStyleData={onStyleData}
         onError={onError}
         style={{ width: "100%", height: "100%" }}
       >
